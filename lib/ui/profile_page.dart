@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/constants.dart';
@@ -24,8 +25,8 @@ class ProfilePage extends ConsumerWidget {
 
     final displayName = (user != null && user.name.isNotEmpty) ? user.name : 'Humiiu';
     final displayUsername = (user != null && user.username.isNotEmpty) ? '@${user.username}' : '@humiiu';
-    final displayClass = user != null ? 'Class ${user.kelas.label}' : 'Class XII IPS 2';
-    final displayMajor = user != null ? 'Major: ${user.jurusan.label}' : 'Major: MIPA';
+    final displayClass = user != null ? 'Kelas ${user.kelas.label}' : 'Kelas XII';
+    final displayMajor = user != null ? 'Jurusan ${user.jurusan.label}' : 'Jurusan MIPA';
     final displayPhone = (user != null && user.phone.isNotEmpty) ? user.phone : '0899-XXXX-XXXX';
 
     return Scaffold(
@@ -39,39 +40,40 @@ class ProfilePage extends ConsumerWidget {
             await Future.delayed(const Duration(milliseconds: 600));
           },
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(28, 36, 28, 28),
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
             children: [
-              // Avatar dengan Badge Kamera
+              // ==================== AVATAR DENGAN PENSIL ELEGAN ====================
               Center(
                 child: Stack(
+                  clipBehavior: Clip.none,
                   children: [
                     GestureDetector(
                       onTap: () => _showPhotoActionSheet(context, ref, user),
                       child: Container(
-                        width: 124,
-                        height: 124,
+                        width: 116,
+                        height: 116,
                         decoration: BoxDecoration(
                           color: AppColors.surfaceVariant,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: const Color(0xFFE8DADA), width: 1.5),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(color: const Color(0xFFE8DADA), width: 2),
                           boxShadow: const [
                             BoxShadow(
-                              color: Color(0x12000000),
-                              blurRadius: 10,
+                              color: Color(0x14000000),
+                              blurRadius: 14,
                               offset: Offset(0, 4),
                             ),
                           ],
                         ),
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(15),
+                          borderRadius: BorderRadius.circular(20),
                           child: (user?.photoUrl != null && user!.photoUrl!.isNotEmpty)
                               ? CachedNetworkImage(
                                   imageUrl: user.photoUrl!,
                                   fit: BoxFit.cover,
                                   placeholder: (context, url) => const Center(
                                     child: SizedBox(
-                                      width: 28,
-                                      height: 28,
+                                      width: 26,
+                                      height: 26,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
                                         color: AppColors.primary,
@@ -79,30 +81,30 @@ class ProfilePage extends ConsumerWidget {
                                     ),
                                   ),
                                   errorWidget: (context, url, error) => const Icon(
-                                    Icons.person,
+                                    Icons.person_rounded,
                                     color: AppColors.textSecondary,
-                                    size: 80,
+                                    size: 72,
                                   ),
                                 )
                               : const Icon(
-                                  Icons.person,
+                                  Icons.person_rounded,
                                   color: AppColors.textSecondary,
-                                  size: 80,
+                                  size: 72,
                                 ),
                         ),
                       ),
                     ),
                     Positioned(
-                      right: -2,
-                      bottom: -2,
+                      right: -4,
+                      bottom: -4,
                       child: Material(
                         color: Colors.transparent,
                         child: InkWell(
                           onTap: () => _showPhotoActionSheet(context, ref, user),
                           borderRadius: BorderRadius.circular(20),
                           child: Container(
-                            width: 38,
-                            height: 38,
+                            width: 36,
+                            height: 36,
                             decoration: BoxDecoration(
                               color: AppColors.primary,
                               shape: BoxShape.circle,
@@ -116,9 +118,9 @@ class ProfilePage extends ConsumerWidget {
                               ],
                             ),
                             child: const Icon(
-                              Icons.camera_alt,
+                              Icons.mode_edit_outline_rounded,
                               color: Colors.white,
-                              size: 19,
+                              size: 17,
                             ),
                           ),
                         ),
@@ -127,7 +129,8 @@ class ProfilePage extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
+
               // Nama Lengkap
               Text(
                 displayName,
@@ -137,84 +140,165 @@ class ProfilePage extends ConsumerWidget {
                   fontSize: 26,
                 ),
               ),
-              const SizedBox(height: 4),
-              // Username
-              Text(
-                displayUsername,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 10),
-              // Tag Kelas & Jurusan
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _ProfileTag(label: displayClass),
-                  const SizedBox(width: 8),
-                  _ProfileTag(label: displayMajor),
-                ],
-              ),
-              const SizedBox(height: 10),
-              // Nomor HP
-              Text(
-                displayPhone,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 6),
 
-              // Aksi-aksi Profil
-              _ProfileAction(
-                icon: Icons.badge_outlined,
-                color: const Color(0xFFA40B42),
-                title: 'Data Siswa & Profil',
-                subtitle: 'Nama lengkap, kelas, jurusan & telepon',
-                onTap: () => _showEditStudentProfileSheet(context, ref, user),
-              ),
-              const SizedBox(height: 14),
-              _ProfileAction(
-                icon: Icons.alternate_email,
-                color: const Color(0xFF7B0B33),
-                title: 'Ubah Username',
-                subtitle: 'Perbarui identitas username login',
-                onTap: () => _showChangeUsernameSheet(context, ref, user),
-              ),
-              const SizedBox(height: 14),
-              _ProfileAction(
-                icon: Icons.lock_outline,
-                color: AppColors.gold,
-                title: 'Ubah Password',
-                subtitle: 'Password lama, baru, & konfirmasi',
-                onTap: () => _showChangePasswordSheet(context, ref),
-              ),
-              const SizedBox(height: 14),
-              _ProfileAction(
-                icon: Icons.headset_mic_outlined,
-                color: const Color(0xFF9B0053),
-                title: 'Hubungi Admin',
-                subtitle: 'Bantuan pesanan & layanan katering',
-                onTap: () => _showAdminSheet(context, displayName, displayClass),
-              ),
-              const SizedBox(height: 32),
-              // Logout Button
+              // Username Pill
               Center(
-                child: TextButton.icon(
-                  onPressed: () => _confirmSignOut(context, ref),
-                  icon: const Icon(Icons.logout, size: 18),
-                  label: const Text('Logout'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.error,
-                    textStyle: AppTextStyles.bodyMediumBold,
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFDEA5).withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    displayUsername,
+                    style: GoogleFonts.plusJakartaSans(
+                      color: AppColors.primaryDark,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
+              const SizedBox(height: 28),
+
+              // ==================== SECTION 1: KARTU DATA SISWA & KONTAK ====================
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'DATA SISWA & KONTAK',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.1,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  InkWell(
+                    onTap: () => _showEditStudentProfileSheet(context, ref, user),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.mode_edit_outline_rounded, size: 14, color: AppColors.primary),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Edit Data',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+
+              // Kartu Rapi Data Siswa
+              Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFEBCD),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFF3D9B8), width: 1),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x0A000000),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                child: Column(
+                  children: [
+                    _StudentInfoRow(
+                      icon: Icons.person_outline_rounded,
+                      label: 'Nama Lengkap',
+                      value: displayName,
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 10),
+                      child: Divider(color: Color(0xFFECD0AE), height: 1),
+                    ),
+                    _StudentInfoRow(
+                      icon: Icons.school_outlined,
+                      label: 'Kelas & Jurusan',
+                      value: '$displayClass  •  $displayMajor',
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 10),
+                      child: Divider(color: Color(0xFFECD0AE), height: 1),
+                    ),
+                    _StudentInfoRow(
+                      icon: Icons.phone_iphone_rounded,
+                      label: 'Nomor WhatsApp',
+                      value: displayPhone,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 26),
+
+              // ==================== SECTION 2: PENGATURAN & KEAMANAN ====================
+              Text(
+                'PENGATURAN & KEAMANAN',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              _ProfileUnifiedAction(
+                icon: Icons.alternate_email_rounded,
+                title: 'Ubah Username',
+                subtitle: 'Perbarui username untuk login katering',
+                onTap: () => _showChangeUsernameSheet(context, ref, user),
+              ),
               const SizedBox(height: 12),
+              _ProfileUnifiedAction(
+                icon: Icons.lock_outline_rounded,
+                title: 'Keamanan Akun',
+                subtitle: 'Ganti password akun Anda',
+                onTap: () => _showChangePasswordSheet(context, ref),
+              ),
+              const SizedBox(height: 12),
+              _ProfileUnifiedAction(
+                icon: Icons.headset_mic_outlined,
+                title: 'Hubungi Admin Katering',
+                subtitle: 'Bantuan pesanan, menu khusus, & alergi',
+                onTap: () => _showAdminSheet(context, displayName, displayClass),
+              ),
+              const SizedBox(height: 32),
+
+              // ==================== SECTION 3: TOMBOL LOGOUT ====================
+              Center(
+                child: OutlinedButton.icon(
+                  onPressed: () => _confirmSignOut(context, ref),
+                  icon: const Icon(Icons.logout_rounded, size: 18),
+                  label: const Text('Keluar dari Akun'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                    side: BorderSide(color: AppColors.error.withValues(alpha: 0.3), width: 1.2),
+                    backgroundColor: AppColors.error.withValues(alpha: 0.04),
+                    padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    textStyle: GoogleFonts.plusJakartaSans(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
             ],
           ),
         ),
@@ -282,10 +366,10 @@ class ProfilePage extends ConsumerWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: AppColors.gold.withValues(alpha: 0.16),
+                    color: AppColors.primary.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.photo_library_outlined, color: Color(0xFFC78C06)),
+                  child: const Icon(Icons.photo_library_outlined, color: AppColors.primary),
                 ),
                 title: Text('Pilih dari Galeri', style: AppTextStyles.bodyMediumBold),
                 subtitle: Text('Pilih foto yang sudah ada di perangkat', style: AppTextStyles.caption),
@@ -304,7 +388,7 @@ class ProfilePage extends ConsumerWidget {
                       color: AppColors.error.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.delete_outline, color: AppColors.error),
+                    child: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
                   ),
                   title: Text(
                     'Hapus Foto Profil',
@@ -420,12 +504,12 @@ class ProfilePage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'Data Siswa & Profil',
+                  'Edit Data Siswa & Kontak',
                   style: AppTextStyles.sectionTitle.copyWith(fontSize: 20),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Perbarui nama lengkap, kelas, jurusan, atau kontak Anda.',
+                  'Perbarui nama lengkap, kelas, jurusan, atau nomor WhatsApp Anda.',
                   style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 20),
@@ -712,7 +796,7 @@ class ProfilePage extends ConsumerWidget {
     );
   }
 
-  // ==================== UBAH PASSWORD BOTTOM SHEET (3-FIELDS) ====================
+  // ==================== UBAH PASSWORD BOTTOM SHEET ====================
   void _showChangePasswordSheet(BuildContext context, WidgetRef ref) {
     final currentPasswordController = TextEditingController();
     final newPasswordController = TextEditingController();
@@ -755,7 +839,7 @@ class ProfilePage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'Ubah Password',
+                  'Keamanan Akun',
                   style: AppTextStyles.sectionTitle.copyWith(fontSize: 20),
                 ),
                 const SizedBox(height: 6),
@@ -786,7 +870,7 @@ class ProfilePage extends ConsumerWidget {
                     isDense: true,
                     suffixIcon: IconButton(
                       icon: Icon(
-                        obscureCurrent ? Icons.visibility_off : Icons.visibility,
+                        obscureCurrent ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                         color: AppColors.textSecondary,
                         size: 20,
                       ),
@@ -817,7 +901,7 @@ class ProfilePage extends ConsumerWidget {
                     isDense: true,
                     suffixIcon: IconButton(
                       icon: Icon(
-                        obscureNew ? Icons.visibility_off : Icons.visibility,
+                        obscureNew ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                         color: AppColors.textSecondary,
                         size: 20,
                       ),
@@ -848,7 +932,7 @@ class ProfilePage extends ConsumerWidget {
                     isDense: true,
                     suffixIcon: IconButton(
                       icon: Icon(
-                        obscureConfirm ? Icons.visibility_off : Icons.visibility,
+                        obscureConfirm ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                         color: AppColors.textSecondary,
                         size: 20,
                       ),
@@ -1021,7 +1105,7 @@ class ProfilePage extends ConsumerWidget {
                   'Hubungi Admin Katering',
                   style: AppTextStyles.sectionTitle.copyWith(fontSize: 20),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 ...options.map(
                   (option) => Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -1031,17 +1115,30 @@ class ProfilePage extends ConsumerWidget {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      leading: const Icon(
-                        Icons.chat_bubble_outline,
-                        color: AppColors.primary,
+                      leading: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          color: AppColors.primary,
+                          size: 18,
+                        ),
                       ),
                       title: Text(
                         option.title,
-                        style: AppTextStyles.bodyMediumBold,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                       trailing: const Icon(
-                        Icons.arrow_forward_ios,
-                        size: 14,
+                        Icons.arrow_forward_ios_rounded,
+                        size: 13,
                         color: AppColors.textSecondary,
                       ),
                       onTap: option.onTap,
@@ -1067,40 +1164,71 @@ class _AdminSheetOption {
   });
 }
 
-class _ProfileTag extends StatelessWidget {
+// Baris Informasi Siswa di Kartu Utama
+class _StudentInfoRow extends StatelessWidget {
+  final IconData icon;
   final String label;
+  final String value;
 
-  const _ProfileTag({required this.label});
+  const _StudentInfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFDEA5),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: AppTextStyles.caption.copyWith(
-          color: AppColors.textPrimary,
-          fontWeight: FontWeight.w600,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: AppColors.primary.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 18, color: AppColors.primary),
         ),
-      ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _ProfileAction extends StatelessWidget {
+// Aksi Menu Profil dengan Ikon Maroon Konsisten
+class _ProfileUnifiedAction extends StatelessWidget {
   final IconData icon;
-  final Color color;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
 
-  const _ProfileAction({
+  const _ProfileUnifiedAction({
     required this.icon,
-    required this.color,
     required this.title,
     required this.subtitle,
     required this.onTap,
@@ -1110,10 +1238,10 @@ class _ProfileAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: const Color(0xFFFFEBCD),
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
@@ -1122,26 +1250,48 @@ class _ProfileAction extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(12),
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x1F9E003A),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
                 ),
-                child: Icon(icon, color: Colors.white, size: 22),
+                child: Icon(icon, color: Colors.white, size: 21),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: AppTextStyles.bodyMediumBold),
+                    Text(
+                      title,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: AppTextStyles.bodySmall.copyWith(fontSize: 12),
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textSecondary,
+                size: 20,
+              ),
             ],
           ),
         ),
