@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,10 +62,15 @@ class AuthService {
 
     // 3. Buat akun Firebase Auth dengan email masking virtual
     final email = maskUsernameToEmail(cleanUsername);
-    final credential = await _auth.createUserWithEmailAndPassword(
-      email: email,
-      password: password,
-    );
+    final credential = await _auth
+        .createUserWithEmailAndPassword(
+          email: email,
+          password: password,
+        )
+        .timeout(
+          const Duration(seconds: 15),
+          onTimeout: () => throw Exception('Koneksi internet lambat atau terputus saat pendaftaran. Silakan coba lagi.'),
+        );
     final user = credential.user;
     if (user == null) {
       throw Exception('Gagal membuat akun.');
@@ -101,10 +107,15 @@ class AuthService {
     final email = maskUsernameToEmail(cleanUsername);
 
     try {
-      final credential = await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+      final credential = await _auth
+          .signInWithEmailAndPassword(
+            email: email,
+            password: password,
+          )
+          .timeout(
+            const Duration(seconds: 15),
+            onTimeout: () => throw Exception('Koneksi internet lambat atau terputus saat login. Silakan coba lagi.'),
+          );
       return credential.user;
     } on FirebaseAuthException catch (e) {
       switch (e.code) {
@@ -143,7 +154,10 @@ class AuthService {
     if (!isFirebaseAvailable) return;
     final user = _auth.currentUser;
     if (user == null) throw Exception('Tidak ada user yang login');
-    await user.updatePassword(newPassword);
+    await user.updatePassword(newPassword).timeout(
+          const Duration(seconds: 15),
+          onTimeout: () => throw Exception('Koneksi timeout saat memperbarui password. Silakan coba lagi.'),
+        );
   }
 
   Future<void> reauthenticate(String password) async {
@@ -153,7 +167,10 @@ class AuthService {
     final email = user.email ?? '';
     if (email.isEmpty) throw Exception('Email tidak tersedia');
     final credential = EmailAuthProvider.credential(email: email, password: password);
-    await user.reauthenticateWithCredential(credential);
+    await user.reauthenticateWithCredential(credential).timeout(
+          const Duration(seconds: 15),
+          onTimeout: () => throw Exception('Koneksi timeout saat verifikasi password lama. Silakan coba lagi.'),
+        );
   }
   Future<void> changePassword({
     required String currentPassword,

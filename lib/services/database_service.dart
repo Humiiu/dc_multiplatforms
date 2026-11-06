@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,18 +8,26 @@ import '../models/order.dart';
 final databaseServiceProvider = Provider<DatabaseService>((ref) => DatabaseService());
 
 class DatabaseService {
+  static const Duration _readTimeout = Duration(seconds: 5);
+  static const Duration _writeTimeout = Duration(seconds: 10);
+
   DatabaseReference get _root => FirebaseDatabase.instance.ref();
 
   // ---------- USER ----------
   Future<void> setUser(String uid, AppUser user) async {
     try {
-      // Write user data + lookup indexes in one batch
+      // Write user data + lookup indexes + initial debt node in one batch
       final updates = <String, dynamic>{
         'users/$uid': user.toMap(),
         'usernames/${user.username.trim().toLowerCase()}': {'uid': uid},
         'phones/${user.phone}': {'uid': uid},
+        'debts/$uid': {
+          'amount': 0,
+          'limit': 100000,
+          'lastUpdated': DateTime.now().millisecondsSinceEpoch,
+        },
       };
-      await _root.update(updates);
+      await _root.update(updates).timeout(_writeTimeout);
     } catch (e) {
       debugPrint('[DatabaseService] setUser error: $e');
       rethrow;
@@ -27,8 +36,8 @@ class DatabaseService {
 
   Future<AppUser?> getUser(String uid) async {
     try {
-      final snap = await _root.child('users').child(uid).get();
-      if (!snap.exists) return null;
+      final snap = await _root.child('users').child(uid).get().timeout(_readTimeout);
+      if (!snap.exists || snap.value == null) return null;
       return AppUser.fromMap(uid, snap.value as Map);
     } catch (e) {
       debugPrint('[DatabaseService] getUser error: $e');
@@ -39,7 +48,7 @@ class DatabaseService {
   /// Update specific user fields (e.g., photoUrl, name)
   Future<void> updateUser(String uid, Map<String, dynamic> data) async {
     try {
-      await _root.child('users').child(uid).update(data);
+      await _root.child('users').child(uid).update(data).timeout(_writeTimeout);
     } catch (e) {
       debugPrint('[DatabaseService] updateUser error: $e');
       rethrow;
@@ -68,7 +77,7 @@ class DatabaseService {
       if (cleanOld.isNotEmpty) 'usernames/$cleanOld': null,
     };
 
-    await _root.update(updates);
+    await _root.update(updates).timeout(_writeTimeout);
   }
 
   /// Update data profil siswa (nama, kelas, jurusan, nomor HP)
@@ -85,23 +94,23 @@ class DatabaseService {
       'jurusan': jurusan.trim(),
       if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
     };
-    await _root.child('users').child(uid).update(updates);
+    await _root.child('users').child(uid).update(updates).timeout(_writeTimeout);
   }
 
   /// Update / set photoUrl profil user
   Future<void> setProfilePhoto(String uid, String photoUrl) async {
-    await _root.child('users').child(uid).update({'photoUrl': photoUrl});
+    await _root.child('users').child(uid).update({'photoUrl': photoUrl}).timeout(_writeTimeout);
   }
 
   /// Hapus foto profil user dari database
   Future<void> removeProfilePhoto(String uid) async {
-    await _root.child('users').child(uid).update({'photoUrl': null});
+    await _root.child('users').child(uid).update({'photoUrl': null}).timeout(_writeTimeout);
   }
 
   /// Check if username is already taken (via lookup index)
   Future<bool> isUsernameTaken(String username) async {
     try {
-      final snap = await _root.child('usernames').child(username.trim().toLowerCase()).get();
+      final snap = await _root.child('usernames').child(username.trim().toLowerCase()).get().timeout(_readTimeout);
       return snap.exists;
     } catch (e) {
       debugPrint('[DatabaseService] isUsernameTaken error: $e');
@@ -112,7 +121,7 @@ class DatabaseService {
   /// Check if phone is already registered (via lookup index)
   Future<bool> isPhoneRegistered(String phone) async {
     try {
-      final snap = await _root.child('phones').child(phone).get();
+      final snap = await _root.child('phones').child(phone).get().timeout(_readTimeout);
       return snap.exists;
     } catch (e) {
       debugPrint('[DatabaseService] isPhoneRegistered error: $e');
@@ -123,7 +132,7 @@ class DatabaseService {
   /// Look up user by username via /usernames lookup index
   Future<AppUser?> getUserByUsername(String username) async {
     try {
-      final snap = await _root.child('usernames').child(username.trim().toLowerCase()).get();
+      final snap = await _root.child('usernames').child(username.trim().toLowerCase()).get().timeout(_readTimeout);
       if (!snap.exists || snap.value == null) return null;
       final data = snap.value as Map;
       final uid = data['uid'] as String?;
@@ -138,7 +147,7 @@ class DatabaseService {
   /// Get UID by phone from /phones lookup (no auth needed)
   Future<String?> getUidByPhone(String phone) async {
     try {
-      final snap = await _root.child('phones').child(phone).get();
+      final snap = await _root.child('phones').child(phone).get().timeout(_readTimeout);
       if (!snap.exists || snap.value == null) return null;
       final data = snap.value as Map;
       final uid = data['uid'] as String?;
@@ -166,8 +175,8 @@ class DatabaseService {
   // Structure: /menus/{day}/{menuId} where day is lowercase (senin, selasa, etc.)
   Future<Map<String, dynamic>> getWeeklyMenu() async {
     try {
-      final snap = await _root.child('menus').get();
-      if (!snap.exists) return {};
+      final snap = await _root.child('menus').get().timeout(_readTimeout);
+      if (!snap.exists || snap.value == null) return {};
       return (snap.value as Map).cast<String, dynamic>();
     } catch (e) {
       debugPrint('[DatabaseService] getWeeklyMenu error: $e');
@@ -178,8 +187,8 @@ class DatabaseService {
   /// Get menu for a specific day (key lowercase, e.g., 'senin')
   Future<Map<String, dynamic>> getMenusForDay(String day) async {
     try {
-      final snap = await _root.child('menus').child(day.toLowerCase()).get();
-      if (!snap.exists) return {};
+      final snap = await _root.child('menus').child(day.toLowerCase()).get().timeout(_readTimeout);
+      if (!snap.exists || snap.value == null) return {};
       return (snap.value as Map).cast<String, dynamic>();
     } catch (e) {
       debugPrint('[DatabaseService] getMenusForDay error: $e');
@@ -190,7 +199,7 @@ class DatabaseService {
   /// Add/update a menu item for a day
   Future<void> setMenuForDay(String day, String menuId, Map<String, dynamic> data) async {
     try {
-      await _root.child('menus').child(day.toLowerCase()).child(menuId).set(data);
+      await _root.child('menus').child(day.toLowerCase()).child(menuId).set(data).timeout(_writeTimeout);
     } catch (e) {
       debugPrint('[DatabaseService] setMenuForDay error: $e');
       rethrow;
@@ -235,7 +244,7 @@ class DatabaseService {
         };
       }
 
-      await _root.update(updates);
+      await _root.update(updates).timeout(_writeTimeout);
       return key;
     } catch (e) {
       debugPrint('[DatabaseService] createOrder error: $e');
@@ -249,8 +258,9 @@ class DatabaseService {
           .child('orders')
           .orderByChild('userId')
           .equalTo(uid)
-          .get();
-      if (!snap.exists) return [];
+          .get()
+          .timeout(_readTimeout);
+      if (!snap.exists || snap.value == null) return [];
       final Map<String, dynamic> map = (snap.value as Map).cast<String, dynamic>();
       final orders = map.entries
           .map((e) => Order.fromMap(e.key, e.value as Map))
@@ -264,19 +274,34 @@ class DatabaseService {
     }
   }
 
-  /// Stream riwayat order siswa secara real-time
-  Stream<List<Order>> watchUserOrders(String uid) {
-    return _root.child('orders').orderByChild('userId').equalTo(uid).onValue.map((event) {
-      final val = event.snapshot.value;
-      if (val is Map) {
-        final list = val.entries
-            .map((e) => Order.fromMap(e.key.toString(), e.value as Map))
-            .toList();
-        list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-        return list;
+  /// Stream riwayat order siswa secara real-time dengan pengaman error handling & graceful fallback
+  Stream<List<Order>> watchUserOrders(String uid) async* {
+    if (uid.isEmpty) {
+      yield <Order>[];
+      return;
+    }
+    while (true) {
+      try {
+        await for (final event in _root.child('orders').orderByChild('userId').equalTo(uid).onValue) {
+          final val = event.snapshot.value;
+          if (val is Map) {
+            final list = val.entries
+                .map((e) => Order.fromMap(e.key.toString(), e.value as Map))
+                .toList();
+            list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+            yield list;
+          } else {
+            yield <Order>[];
+          }
+        }
+        break;
+      } catch (e) {
+        debugPrint('[DatabaseService] watchUserOrders stream notice: $e');
+        final fallback = await getUserOrders(uid);
+        yield fallback;
+        await Future.delayed(const Duration(seconds: 3));
       }
-      return <Order>[];
-    });
+    }
   }
 
   /// Get all active (unpaid) orders for a specific user - used for Tagihan Kamu
@@ -286,8 +311,9 @@ class DatabaseService {
           .child('orders')
           .orderByChild('userId')
           .equalTo(uid)
-          .get();
-      if (!snap.exists) return [];
+          .get()
+          .timeout(_readTimeout);
+      if (!snap.exists || snap.value == null) return [];
       final map = (snap.value as Map).cast<String, dynamic>();
       return map.entries
           .map((e) => Order.fromMap(e.key, e.value as Map))
@@ -302,7 +328,7 @@ class DatabaseService {
   /// Mark order as paid (with debt recalculation)
   Future<void> markPaid(String orderId) async {
     try {
-      final snap = await _root.child('orders').child(orderId).get();
+      final snap = await _root.child('orders').child(orderId).get().timeout(_readTimeout);
       if (snap.exists && snap.value != null) {
         final orderMap = snap.value as Map;
         final userId = orderMap['userId'] as String?;
@@ -322,13 +348,13 @@ class DatabaseService {
           updates['debts/$userId/lastUpdated'] = DateTime.now().millisecondsSinceEpoch;
         }
 
-        await _root.update(updates);
+        await _root.update(updates).timeout(_writeTimeout);
       } else {
         await _root.child('orders').child(orderId).update({
           'isPaid': true,
           'status': 'completed',
           'paidAt': DateTime.now().millisecondsSinceEpoch,
-        });
+        }).timeout(_writeTimeout);
       }
     } catch (e) {
       debugPrint('[DatabaseService] markPaid error: $e');
@@ -339,7 +365,7 @@ class DatabaseService {
   // ---------- DEBTS ----------
   Future<int> getUserDebt(String uid) async {
     try {
-      final snap = await _root.child('debts').child(uid).get();
+      final snap = await _root.child('debts').child(uid).get().timeout(_readTimeout);
       if (!snap.exists || snap.value == null) return 0;
       final data = snap.value as Map;
       return ((data['amount'] ?? 0) as num).toInt();
@@ -355,7 +381,7 @@ class DatabaseService {
         'amount': amount.clamp(0, 100000),
         'limit': 100000,
         'lastUpdated': DateTime.now().millisecondsSinceEpoch,
-      });
+      }).timeout(_writeTimeout);
     } catch (e) {
       debugPrint('[DatabaseService] setUserDebt error: $e');
       rethrow;
@@ -373,14 +399,30 @@ class DatabaseService {
     }
   }
 
-  Stream<int> watchUserDebt(String uid) {
-    return _root.child('debts').child(uid).onValue.map((event) {
-      final val = event.snapshot.value;
-      if (val is Map) {
-        return ((val['amount'] ?? 0) as num).toInt();
+  /// Stream hutang pengguna secara real-time dengan pengaman error handling & graceful fallback
+  Stream<int> watchUserDebt(String uid) async* {
+    if (uid.isEmpty) {
+      yield 0;
+      return;
+    }
+    while (true) {
+      try {
+        await for (final event in _root.child('debts').child(uid).onValue) {
+          final val = event.snapshot.value;
+          if (val is Map) {
+            yield ((val['amount'] ?? 0) as num).toInt();
+          } else {
+            yield 0;
+          }
+        }
+        break;
+      } catch (e) {
+        debugPrint('[DatabaseService] watchUserDebt stream notice: $e');
+        final fallback = await getUserDebt(uid);
+        yield fallback;
+        await Future.delayed(const Duration(seconds: 3));
       }
-      return 0;
-    });
+    }
   }
 
   // ---------- ADMIN ----------
@@ -388,8 +430,8 @@ class DatabaseService {
   /// Get ALL orders across every user (admin only).
   Future<List<Order>> getAllOrders() async {
     try {
-      final snap = await _root.child('orders').get();
-      if (!snap.exists) return [];
+      final snap = await _root.child('orders').get().timeout(_readTimeout);
+      if (!snap.exists || snap.value == null) return [];
       final map = (snap.value as Map).cast<String, dynamic>();
       return map.entries
           .map((e) => Order.fromMap(e.key, e.value as Map))
@@ -403,8 +445,8 @@ class DatabaseService {
   /// Get ALL registered users (admin only).
   Future<List<AppUser>> getAllUsers() async {
     try {
-      final snap = await _root.child('users').get();
-      if (!snap.exists) return [];
+      final snap = await _root.child('users').get().timeout(_readTimeout);
+      if (!snap.exists || snap.value == null) return [];
       final map = (snap.value as Map).cast<String, dynamic>();
       return map.entries
           .map((e) => AppUser.fromMap(e.key, e.value as Map))
@@ -423,7 +465,7 @@ class DatabaseService {
         if (isPaid) 'paidAt': DateTime.now().millisecondsSinceEpoch,
         if (!isPaid) 'paidAt': null,
       };
-      await _root.child('orders').child(orderId).update(updates);
+      await _root.child('orders').child(orderId).update(updates).timeout(_writeTimeout);
     } catch (e) {
       debugPrint('[DatabaseService] updateOrderPaidStatus error: $e');
       rethrow;
@@ -433,7 +475,7 @@ class DatabaseService {
   /// Delete a menu item for a day.
   Future<void> deleteMenuItem(String day, String menuId) async {
     try {
-      await _root.child('menus').child(day.toLowerCase()).child(menuId).remove();
+      await _root.child('menus').child(day.toLowerCase()).child(menuId).remove().timeout(_writeTimeout);
     } catch (e) {
       debugPrint('[DatabaseService] deleteMenuItem error: $e');
       rethrow;

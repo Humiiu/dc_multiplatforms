@@ -84,3 +84,8 @@ Verifikasi: `flutter analyze` bersih (0 issues), `flutter test` lulus (50 tests 
 ### 07. Pengaktifan Firebase Realtime Database Penuh & Fitur Profil Lengkap (05 Nov 2026)
 Task: Memulihkan konfigurasi piKey Firebase pada irebase_options.dart & inisialisasi di semua platform, menghapus bypass demo login form kosong pada AuthPage, menambahkan fungsi changePassword (dengan reautentikasi password lama & validasi 3-field), changeUsername dengan lookup unik di RTDB, updateStudentProfile (unlocked: nama, kelas, jurusan, telepon), serta manajemen PFP di ImageUploadService dan RTDB (kamera langsung, galeri, hapus foto profil).
 Verifikasi: lutter analyze 0 issues, lutter test lulus (54 tests passed).
+
+
+### 08. Penguatan Ketahanan Koneksi (Resiliency) & Penanganan ANR / Freeze (07 Nov 2026)
+Task: Memperkuat DatabaseService & AuthService dengan batas waktu aman (read timeout 5s, write/auth timeout 10-15s), membungkus real-time stream (watchUserDebt & watchUserOrders) menggunakan arsitektur generator async* berkemampuan retry & fallback graceful tanpa melempar unhandled error atau membebani event loop, menginisialisasi node hutang default (debts/$uid) saat registrasi baru di setUser, memperbarui database.rules.json untuk izin pembaruan username/phone oleh pemilik akun, dan menambahkan unit test di test/database_resiliency_test.dart.
+Verifikasi: flutter analyze 0 issues, flutter test lulus (62 tests passed).

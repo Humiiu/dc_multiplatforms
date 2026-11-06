@@ -9,13 +9,13 @@
     "usernames": {
       ".read": true,
       "$username": {
-        ".write": "auth != null && !data.exists()"
+        ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin')"
       }
     },
     "phones": {
       ".read": true,
       "$phone": {
-        ".write": "auth != null && !data.exists()"
+        ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin')"
       }
     },
     "menus": {
