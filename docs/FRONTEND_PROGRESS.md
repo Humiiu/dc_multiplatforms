@@ -8,7 +8,7 @@
 - Order: Urutan mengikuti Figma: Select Days â†’ Order Summary â†’ Payment Method. Semua kartu hari tetap dapat dipilih, dengan state selected, ringkasan, dan pilihan pembayaran.
 - Checkout: Header TOTAL BILL, kartu QRIS/Virtual Account/E-Wallet dengan state selected, total, dan CTA footer mengikuti design context Figma.
 - History: Header, ikon receipt, judul/total terpusat, filter Semua/Sudah Lunas/Belum Lunas, badge status ikon berwarna, baris detail peach, dan CTA Bayar Sekarang diselaraskan ke screenshot referensi.
-- Profile: Desain disempurnakan: floating badge avatar diubah menjadi pensil edit elegan (mode_edit_outline_rounded), nomor telepon dan identitas siswa dirangkum terstruktur dalam Kartu Data Siswa & Kontak dengan tombol Edit Data, warna container icon aksi diseragamkan ke maroon Dian Catering (AppColors.primary) agar konsisten dan mewah, serta tombol logout diperbarui.
+- Profile: Redesign arsitektur visual anti-AI-slop dengan konsep Modern Grouped Minimalist (ala Apple Settings / Gojek Premium). Header terpadu (kartu putih bersih dengan avatar 74x74, badge pensil terintegrasi, identitas siswa, dan tombol 'Edit Data Siswa & Kontak'), grup pengaturan menggunakan container sel terpadu berlatar putih dengan hairline divider tanpa subtitle robotik/bertele-tele, nilai konfigurasi tampil inline, dilengkapi informasi ketentuan cut-off katering, dan tombol logout yang bersih.
 - Bottom Navigation: Tinggi 64 px, diletakkan di tengah dengan lebar maksimum, ikon dan label tetap sejajar serta state aktif maroon.
 - Login/Register: Teks tab terpilih putih; dropdown kelas/jurusan menggunakan dekorasi underline transparan yang sama dengan text field. Logo dipusatkan eksplisit.
 
