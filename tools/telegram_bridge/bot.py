@@ -669,6 +669,29 @@ async def screenshot_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception as e:
         await send_html_message(update, f"Error screenshot: {html.escape(str(e))}")
 
+def run_text_command(
+    cmd: list[str],
+    cwd: Path,
+    timeout: int | None = None,
+    shell: bool = False,
+) -> subprocess.CompletedProcess:
+    """Jalankan subprocess teks dengan decoding UTF-8 yang aman di Windows."""
+    return subprocess.run(
+        cmd,
+        cwd=cwd,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=timeout,
+        shell=shell,
+    )
+
+def combine_proc_output(proc: subprocess.CompletedProcess) -> str:
+    """Gabungkan stdout dan stderr secara aman walaupun salah satunya None."""
+    return ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()
+
 async def analyze_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not await check_auth(update):
         return
@@ -677,15 +700,13 @@ async def analyze_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action=ChatAction.TYPING)
 
     try:
-        proc = subprocess.run(
+        proc = run_text_command(
             ["flutter", "analyze"],
             cwd=get_workspace_dir(),
-            capture_output=True,
-            text=True,
             timeout=60,
             shell=True,
         )
-        out = (proc.stdout + "\n" + proc.stderr).strip()
+        out = combine_proc_output(proc)
         if not out:
             out = "Tidak ada output dari flutter analyze."
 
@@ -702,16 +723,16 @@ async def git_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     try:
         ws = get_workspace_dir()
-        branch_proc = subprocess.run(["git", "branch", "--show-current"], cwd=ws, capture_output=True, text=True)
-        branch = branch_proc.stdout.strip()
+        branch_proc = run_text_command(["git", "branch", "--show-current"], cwd=ws)
+        branch = (branch_proc.stdout or "").strip()
 
-        status_proc = subprocess.run(["git", "status", "-s"], cwd=ws, capture_output=True, text=True)
-        status = status_proc.stdout.strip()
+        status_proc = run_text_command(["git", "status", "-s"], cwd=ws)
+        status = (status_proc.stdout or "").strip()
         if not status:
             status = "Semua file bersih (tidak ada perubahan uncommitted)."
 
-        log_proc = subprocess.run(["git", "log", "-1", "--oneline"], cwd=ws, capture_output=True, text=True)
-        last_commit = log_proc.stdout.strip()
+        log_proc = run_text_command(["git", "log", "-1", "--oneline"], cwd=ws)
+        last_commit = (log_proc.stdout or "").strip()
 
         reply = (
             f"<b>Git Info ({ws.name})</b>\n"
@@ -742,14 +763,12 @@ async def run_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action=ChatAction.TYPING)
 
     try:
-        proc = subprocess.run(
+        proc = run_text_command(
             ["powershell", "-Command", command_to_run],
             cwd=get_workspace_dir(),
-            capture_output=True,
-            text=True,
             timeout=30,
         )
-        out = (proc.stdout + "\n" + proc.stderr).strip()
+        out = combine_proc_output(proc)
         if not out:
             out = "[Perintah selesai tanpa output]"
 
@@ -1144,13 +1163,11 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         # Check git modified files to make sure nothing was missed
         try:
-            git_diff_proc = subprocess.run(
+            git_diff_proc = run_text_command(
                 ["git", "status", "-s"],
                 cwd=get_workspace_dir(),
-                capture_output=True,
-                text=True,
             )
-            for g_line in git_diff_proc.stdout.splitlines():
+            for g_line in (git_diff_proc.stdout or "").splitlines():
                 parts = g_line.strip().split()
                 if len(parts) >= 2:
                     modified_files.add(parts[-1].replace("\\", "/"))
