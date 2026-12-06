@@ -51,7 +51,7 @@ class ProfilePage extends ConsumerWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'Informasi akun dan pengaturan siswa',
+                'Atur akun dan info katering kamu',
                 style: AppTextStyles.bodySmall.copyWith(
                   color: AppColors.textSecondary,
                 ),
@@ -68,47 +68,47 @@ class ProfilePage extends ConsumerWidget {
               ),
               const SizedBox(height: 24),
 
-              // ==================== SECTION 1: AKUN & KEAMANAN ====================
-              const _SectionTitle(title: 'Akun & Keamanan'),
-              _ProfileMenuCard(
-                children: [
-                  _ProfileMenuRow(
-                    icon: Icons.alternate_email_rounded,
-                    title: 'Username',
-                    subtitle: displayUsername,
-                    onTap: () => _showChangeUsernameSheet(context, ref, user),
-                  ),
-                  const _ProfileMenuDivider(),
-                  _ProfileMenuRow(
-                    icon: Icons.lock_outline_rounded,
-                    title: 'Ubah Password',
-                    subtitle: 'Perbarui kata sandi untuk keamanan akun',
-                    onTap: () => _showChangePasswordSheet(context, ref),
-                  ),
-                ],
+              // ==================== SECTION 1: ACCOUNT ====================
+              const _SectionTitle(title: 'Account'),
+              _ProfileActionCard(
+                icon: Icons.alternate_email_rounded,
+                tileColor: AppColors.primary,
+                iconColor: Colors.white,
+                title: 'Username',
+                subtitle: displayUsername,
+                onTap: () => _showChangeUsernameSheet(context, ref, user),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 10),
+              _ProfileActionCard(
+                icon: Icons.lock_outline_rounded,
+                tileColor: AppColors.gold,
+                iconColor: AppColors.ink,
+                title: 'Ubah Password',
+                subtitle: 'Ganti password akun kamu',
+                onTap: () => _showChangePasswordSheet(context, ref),
+              ),
+              const SizedBox(height: 22),
 
-              // ==================== SECTION 2: LAYANAN KATERING ====================
-              const _SectionTitle(title: 'Layanan Katering'),
-              _ProfileMenuCard(
-                children: [
-                  _ProfileMenuRow(
-                    icon: Icons.headset_mic_outlined,
-                    title: 'Hubungi Admin',
-                    subtitle: 'Bantuan pesanan dan konfirmasi via WhatsApp',
-                    onTap: () => _showAdminSheet(context, displayName, displayClass),
-                  ),
-                  const _ProfileMenuDivider(),
-                  _ProfileMenuRow(
-                    icon: Icons.schedule_rounded,
-                    title: 'Ketentuan Katering',
-                    subtitle: 'Batas order 21:30 WIB · Senin–Jumat',
-                    onTap: () => _showCateringRulesSheet(context),
-                  ),
-                ],
+              // ==================== SECTION 2: SUPPORT ====================
+              const _SectionTitle(title: 'Support'),
+              _ProfileActionCard(
+                icon: Icons.headset_mic_outlined,
+                tileColor: AppColors.primary,
+                iconColor: Colors.white,
+                title: 'Hubungi Admin',
+                subtitle: 'Chat admin via WhatsApp',
+                onTap: () => _showAdminSheet(context, displayName, displayClass),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 10),
+              _ProfileActionCard(
+                icon: Icons.schedule_rounded,
+                tileColor: AppColors.tertiaryContainer,
+                iconColor: AppColors.tertiary,
+                title: 'Info Katering',
+                subtitle: 'Jadwal antar & batas order',
+                onTap: () => _showCateringRulesSheet(context),
+              ),
+              const SizedBox(height: 26),
 
               // ==================== KELUAR AKUN ====================
               Center(
@@ -778,51 +778,54 @@ class _ProfileHeaderCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(18),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Avatar kotak rounded besar tanpa overlay ikon kamera
-                  GestureDetector(
-                    onTap: onEditProfileTap,
-                    child: Container(
-                      width: 94,
-                      height: 94,
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceVariant,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(18),
-                        child: hasPhoto
-                            ? CachedNetworkImage(
-                                imageUrl: user!.photoUrl!,
-                                fit: BoxFit.cover,
-                                placeholder: (context, url) => const Center(
-                                  child: SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: AppColors.primary,
+                  // Avatar kotak rounded proporsi GoPay (66x66, tanpa ikon kamera)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: GestureDetector(
+                      onTap: onEditProfileTap,
+                      child: Container(
+                        width: 66,
+                        height: 66,
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceVariant,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: hasPhoto
+                              ? CachedNetworkImage(
+                                  imageUrl: user!.photoUrl!,
+                                  fit: BoxFit.cover,
+                                  placeholder: (context, url) => const Center(
+                                    child: SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: AppColors.primary,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                errorWidget: (context, url, error) => const Icon(
+                                  errorWidget: (context, url, error) => const Icon(
+                                    Icons.person_rounded,
+                                    color: AppColors.inkVariant,
+                                    size: 34,
+                                  ),
+                                )
+                              : const Icon(
                                   Icons.person_rounded,
                                   color: AppColors.inkVariant,
-                                  size: 46,
+                                  size: 34,
                                 ),
-                              )
-                            : const Icon(
-                                Icons.person_rounded,
-                                color: AppColors.inkVariant,
-                                size: 46,
-                              ),
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 15),
 
-                  // Identitas siswa & tautan Ganti profil sejajar dalam tinggi frame avatar
+                  // Identitas siswa & tautan Edit Profile
                   Expanded(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -834,45 +837,45 @@ class _ProfileHeaderCard extends StatelessWidget {
                             fontSize: 21,
                             fontWeight: FontWeight.w700,
                             color: AppColors.ink,
-                            height: 1.15,
+                            height: 1.18,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 3),
                         Text(
                           displayPhone,
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w500,
                             color: AppColors.inkVariant,
-                            height: 1.3,
+                            height: 1.35,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 1),
                         Text(
                           displayClassMajor,
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w500,
                             color: AppColors.inkVariant,
-                            height: 1.3,
+                            height: 1.35,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 7),
+                        const SizedBox(height: 6),
                         GestureDetector(
                           onTap: onEditProfileTap,
                           behavior: HitTestBehavior.opaque,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 2),
                             child: Text(
-                              'Ganti profil',
+                              'Edit Profile',
                               style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13.5,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.primary,
                                 height: 1.2,
@@ -904,11 +907,11 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Text(
         title,
         style: AppTextStyles.sectionTitle.copyWith(
-          fontSize: 19,
+          fontSize: 18,
           color: AppColors.ink,
         ),
       ),
@@ -916,36 +919,18 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-class _ProfileMenuCard extends StatelessWidget {
-  final List<Widget> children;
-  const _ProfileMenuCard({required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: AppShadows.cardShadow,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Column(
-          children: children,
-        ),
-      ),
-    );
-  }
-}
-
-class _ProfileMenuRow extends StatelessWidget {
+class _ProfileActionCard extends StatelessWidget {
   final IconData icon;
+  final Color tileColor;
+  final Color iconColor;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
 
-  const _ProfileMenuRow({
+  const _ProfileActionCard({
     required this.icon,
+    required this.tileColor,
+    required this.iconColor,
     required this.title,
     required this.subtitle,
     required this.onTap,
@@ -953,69 +938,70 @@ class _ProfileMenuRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              Icon(icon, size: 21, color: AppColors.primary),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.ink,
-                        height: 1.3,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w400,
-                        color: AppColors.inkVariant,
-                        height: 1.35,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.chipBackground,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: AppShadows.subtle,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: tileColor,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, size: 20, color: iconColor),
                 ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: AppColors.inkVariant,
-              ),
-            ],
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.ink,
+                          height: 1.25,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w400,
+                          color: AppColors.inkVariant,
+                          height: 1.3,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: AppColors.inkVariant,
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    );
-  }
-}
-
-class _ProfileMenuDivider extends StatelessWidget {
-  const _ProfileMenuDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Divider(
-      height: 1,
-      thickness: 1,
-      indent: 51,
-      endIndent: 16,
-      color: AppColors.divider,
     );
   }
 }
