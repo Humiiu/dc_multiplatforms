@@ -3,16 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:image_picker/image_picker.dart';
 
-import '../core/constants.dart';
 import '../core/theme.dart';
 import '../models/user.dart';
 import '../providers/user_provider.dart';
 import '../services/admin_whatsapp_service.dart';
 import '../services/auth_service.dart';
 import '../services/database_service.dart';
-import '../services/image_upload_service.dart';
 import 'shared_widgets.dart';
 
 class ProfilePage extends ConsumerWidget {
@@ -67,8 +64,7 @@ class ProfilePage extends ConsumerWidget {
                 displayName: displayName,
                 displayPhone: displayPhone,
                 displayClassMajor: displayClassMajor,
-                onEditPhotoTap: () => _showPhotoActionSheet(context, ref, user),
-                onEditDataTap: () => _showEditStudentProfileSheet(context, ref, user),
+                onEditProfileTap: () => context.push('/edit-profile'),
               ),
               const SizedBox(height: 24),
 
@@ -211,367 +207,6 @@ class ProfilePage extends ConsumerWidget {
                 description: 'Harga flat Rp 20.000/box. Batas maksimal hutang Pay Later sebesar Rp 100.000.',
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ==================== PFP BOTTOM SHEET ====================
-  void _showPhotoActionSheet(BuildContext context, WidgetRef ref, AppUser? user) {
-    if (user == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Foto profil hanya dapat diubah saat akun aktif.')),
-      );
-      return;
-    }
-
-    final hasPhoto = user.photoUrl != null && user.photoUrl!.isNotEmpty;
-
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetCtx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                'Foto Profil',
-                style: AppTextStyles.sectionTitle.copyWith(fontSize: 20),
-              ),
-              const SizedBox(height: 16),
-              ListTile(
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(Icons.camera_alt_outlined, color: AppColors.primary),
-                ),
-                title: Text('Ambil Foto Langsung (Kamera)', style: AppTextStyles.bodyMediumBold),
-                subtitle: Text('Gunakan kamera ponsel untuk foto baru', style: AppTextStyles.caption),
-                onTap: () async {
-                  Navigator.pop(sheetCtx);
-                  await _pickAndUploadImage(context, ref, user.uid, ImageSource.camera);
-                },
-              ),
-              const SizedBox(height: 4),
-              ListTile(
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(Icons.photo_library_outlined, color: AppColors.primary),
-                ),
-                title: Text('Pilih dari Galeri', style: AppTextStyles.bodyMediumBold),
-                subtitle: Text('Pilih foto yang sudah ada di perangkat', style: AppTextStyles.caption),
-                onTap: () async {
-                  Navigator.pop(sheetCtx);
-                  await _pickAndUploadImage(context, ref, user.uid, ImageSource.gallery);
-                },
-              ),
-              if (hasPhoto) ...[
-                const SizedBox(height: 4),
-                ListTile(
-                  leading: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppColors.error.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
-                  ),
-                  title: Text(
-                    'Hapus Foto Profil',
-                    style: AppTextStyles.bodyMediumBold.copyWith(color: AppColors.error),
-                  ),
-                  subtitle: Text('Kembalikan ke ikon profil bawaan', style: AppTextStyles.caption),
-                  onTap: () async {
-                    Navigator.pop(sheetCtx);
-                    await _deleteProfilePhoto(context, ref, user.uid);
-                  },
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _pickAndUploadImage(
-    BuildContext context,
-    WidgetRef ref,
-    String uid,
-    ImageSource source,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Mengunggah foto profil...'),
-        duration: Duration(seconds: 2),
-      ),
-    );
-
-    try {
-      final uploadService = ref.read(imageUploadServiceProvider);
-      final downloadUrl = await uploadService.pickAndUpload(source);
-      if (downloadUrl == null) return;
-
-      await ref.read(databaseServiceProvider).setProfilePhoto(uid, downloadUrl);
-      ref.invalidate(currentUserProfileProvider);
-
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Foto profil berhasil diperbarui!')),
-      );
-    } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('Gagal memperbarui foto profil: $e')),
-      );
-    }
-  }
-
-  Future<void> _deleteProfilePhoto(BuildContext context, WidgetRef ref, String uid) async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await ref.read(imageUploadServiceProvider).deleteProfilePhoto(uid);
-      await ref.read(databaseServiceProvider).removeProfilePhoto(uid);
-      ref.invalidate(currentUserProfileProvider);
-
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Foto profil berhasil dihapus')),
-      );
-    } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('Gagal menghapus foto profil: $e')),
-      );
-    }
-  }
-
-  // ==================== EDIT DATA SISWA BOTTOM SHEET ====================
-  void _showEditStudentProfileSheet(BuildContext context, WidgetRef ref, AppUser? user) {
-    if (user == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profil belum aktif. Silakan login terlebih dahulu.')),
-      );
-      return;
-    }
-
-    final nameController = TextEditingController(text: user.name);
-    final phoneController = TextEditingController(text: user.phone);
-    String selectedKelas = user.kelas.label;
-    String selectedJurusan = user.jurusan.label;
-    bool isSaving = false;
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetCtx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: EdgeInsets.only(
-            left: 24,
-            right: 24,
-            top: 20,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 28,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 44,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.border,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  'Edit Data Siswa & Kontak',
-                  style: AppTextStyles.sectionTitle.copyWith(fontSize: 20),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Perbarui nama lengkap, kelas, jurusan, atau nomor WhatsApp Anda.',
-                  style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
-                ),
-                const SizedBox(height: 20),
-
-                // Nama Lengkap
-                Text('Nama Lengkap', style: AppTextStyles.bodyMediumBold),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: nameController,
-                  decoration: InputDecoration(
-                    hintText: 'Nama lengkap Anda',
-                    filled: true,
-                    fillColor: AppColors.surfaceVariant,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
-                    ),
-                    isDense: true,
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Row Kelas & Jurusan
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Kelas', style: AppTextStyles.bodyMediumBold),
-                          const SizedBox(height: 6),
-                          DropdownButtonFormField<String>(
-                            initialValue: selectedKelas,
-                            items: kelasOptions.map((k) => DropdownMenuItem(value: k, child: Text(k))).toList(),
-                            onChanged: (val) {
-                              if (val != null) setSheetState(() => selectedKelas = val);
-                            },
-                            decoration: InputDecoration(
-                              filled: true,
-                              fillColor: AppColors.surfaceVariant,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: AppColors.border),
-                              ),
-                              isDense: true,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Jurusan', style: AppTextStyles.bodyMediumBold),
-                          const SizedBox(height: 6),
-                          DropdownButtonFormField<String>(
-                            initialValue: selectedJurusan,
-                            items: jurusanOptions.map((j) => DropdownMenuItem(value: j, child: Text(j))).toList(),
-                            onChanged: (val) {
-                              if (val != null) setSheetState(() => selectedJurusan = val);
-                            },
-                            decoration: InputDecoration(
-                              filled: true,
-                              fillColor: AppColors.surfaceVariant,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: AppColors.border),
-                              ),
-                              isDense: true,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-
-                // Nomor WhatsApp
-                Text('Nomor WhatsApp', style: AppTextStyles.bodyMediumBold),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: phoneController,
-                  keyboardType: TextInputType.phone,
-                  decoration: InputDecoration(
-                    hintText: '08xxxxxxxxxx',
-                    filled: true,
-                    fillColor: AppColors.surfaceVariant,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
-                    ),
-                    isDense: true,
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                DemoPrimaryButton(
-                  label: 'Simpan Perubahan',
-                  isLoading: isSaving,
-                  onPressed: isSaving
-                      ? null
-                      : () async {
-                          final newName = nameController.text.trim();
-                          final newPhone = phoneController.text.trim();
-                          if (newName.isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Nama lengkap tidak boleh kosong.')),
-                            );
-                            return;
-                          }
-
-                          setSheetState(() => isSaving = true);
-                          try {
-                            await ref.read(databaseServiceProvider).updateStudentProfile(
-                                  user.uid,
-                                  name: newName,
-                                  kelas: selectedKelas,
-                                  jurusan: selectedJurusan,
-                                  phone: newPhone.isNotEmpty ? newPhone : null,
-                                );
-                            ref.invalidate(currentUserProfileProvider);
-
-                            if (ctx.mounted) Navigator.pop(sheetCtx);
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Data profil berhasil diperbarui!')),
-                              );
-                            }
-                          } catch (e) {
-                            if (ctx.mounted) {
-                              setSheetState(() => isSaving = false);
-                              ScaffoldMessenger.of(ctx).showSnackBar(
-                                SnackBar(content: Text('Gagal menyimpan: $e')),
-                              );
-                            }
-                          }
-                        },
-                ),
-              ],
-            ),
           ),
         ),
       ),
@@ -1082,16 +717,14 @@ class _ProfileHeaderCard extends StatelessWidget {
   final String displayName;
   final String displayPhone;
   final String displayClassMajor;
-  final VoidCallback onEditPhotoTap;
-  final VoidCallback onEditDataTap;
+  final VoidCallback onEditProfileTap;
 
   const _ProfileHeaderCard({
     required this.user,
     required this.displayName,
     required this.displayPhone,
     required this.displayClassMajor,
-    required this.onEditPhotoTap,
-    required this.onEditDataTap,
+    required this.onEditProfileTap,
   });
 
   @override
@@ -1143,93 +776,65 @@ class _ProfileHeaderCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(18),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // Avatar kotak rounded (tap untuk ubah foto)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: GestureDetector(
-                      onTap: onEditPhotoTap,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Container(
-                            width: 72,
-                            height: 72,
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceVariant,
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(16),
-                              child: hasPhoto
-                                  ? CachedNetworkImage(
-                                      imageUrl: user!.photoUrl!,
-                                      fit: BoxFit.cover,
-                                      placeholder: (context, url) => const Center(
-                                        child: SizedBox(
-                                          width: 20,
-                                          height: 20,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: AppColors.primary,
-                                          ),
-                                        ),
-                                      ),
-                                      errorWidget: (context, url, error) => const Icon(
-                                        Icons.person_rounded,
-                                        color: AppColors.inkVariant,
-                                        size: 38,
-                                      ),
-                                    )
-                                  : const Icon(
-                                      Icons.person_rounded,
-                                      color: AppColors.inkVariant,
-                                      size: 38,
+                  // Avatar kotak rounded besar tanpa overlay ikon kamera
+                  GestureDetector(
+                    onTap: onEditProfileTap,
+                    child: Container(
+                      width: 94,
+                      height: 94,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceVariant,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: hasPhoto
+                            ? CachedNetworkImage(
+                                imageUrl: user!.photoUrl!,
+                                fit: BoxFit.cover,
+                                placeholder: (context, url) => const Center(
+                                  child: SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.primary,
                                     ),
-                            ),
-                          ),
-                          Positioned(
-                            right: -4,
-                            bottom: -4,
-                            child: Container(
-                              width: 24,
-                              height: 24,
-                              decoration: BoxDecoration(
-                                color: AppColors.primary,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 2,
+                                  ),
                                 ),
+                                errorWidget: (context, url, error) => const Icon(
+                                  Icons.person_rounded,
+                                  color: AppColors.inkVariant,
+                                  size: 46,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.person_rounded,
+                                color: AppColors.inkVariant,
+                                size: 46,
                               ),
-                              child: const Icon(
-                                Icons.camera_alt_outlined,
-                                color: Colors.white,
-                                size: 12,
-                              ),
-                            ),
-                          ),
-                        ],
                       ),
                     ),
                   ),
                   const SizedBox(width: 16),
 
-                  // Identitas siswa & tautan Ganti profil
+                  // Identitas siswa & tautan Ganti profil sejajar dalam tinggi frame avatar
                   Expanded(
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           displayName,
                           style: GoogleFonts.playfairDisplay(
-                            fontSize: 22,
+                            fontSize: 21,
                             fontWeight: FontWeight.w700,
                             color: AppColors.ink,
-                            height: 1.2,
+                            height: 1.15,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1241,7 +846,7 @@ class _ProfileHeaderCard extends StatelessWidget {
                             fontSize: 13.5,
                             fontWeight: FontWeight.w500,
                             color: AppColors.inkVariant,
-                            height: 1.35,
+                            height: 1.3,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1253,24 +858,24 @@ class _ProfileHeaderCard extends StatelessWidget {
                             fontSize: 13.5,
                             fontWeight: FontWeight.w500,
                             color: AppColors.inkVariant,
-                            height: 1.35,
+                            height: 1.3,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 7),
                         GestureDetector(
-                          onTap: onEditDataTap,
+                          onTap: onEditProfileTap,
                           behavior: HitTestBehavior.opaque,
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            padding: const EdgeInsets.symmetric(vertical: 2),
                             child: Text(
                               'Ganti profil',
                               style: GoogleFonts.plusJakartaSans(
-                                fontSize: 14,
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.primary,
-                                height: 1.25,
+                                height: 1.2,
                               ),
                             ),
                           ),

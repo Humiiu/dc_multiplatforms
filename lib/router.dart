@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'ui/auth_page.dart';
 import 'ui/checkout_page.dart';
+import 'ui/edit_profile_page.dart';
 import 'ui/history_page.dart';
 import 'ui/home_page.dart';
 import 'ui/main_shell.dart';
@@ -17,6 +18,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/checkout',
       builder: (context, state) => const CheckoutPage(),
+    ),
+    GoRoute(
+      path: '/edit-profile',
+      builder: (context, state) => const EditProfilePage(),
     ),
     ShellRoute(
       builder: (context, state, child) => MainShell(child: child),
