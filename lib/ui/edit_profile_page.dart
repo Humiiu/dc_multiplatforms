@@ -89,7 +89,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Data profil berhasil diperbarui!')),
+        const SnackBar(content: Text('Profil berhasil diperbarui!')),
       );
       Navigator.of(context).pop();
     } catch (e) {
@@ -115,106 +115,67 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
 
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
+      useRootNavigator: true,
+      backgroundColor: AppColors.background,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetCtx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(10),
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD8C6BA),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
               ),
               const SizedBox(height: 18),
               Text(
                 'Foto Profil',
-                style: AppTextStyles.sectionTitle.copyWith(fontSize: 20),
+                style: GoogleFonts.playfairDisplay(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
               ),
-              const SizedBox(height: 14),
-              ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                leading: const Icon(
-                  Icons.camera_alt_outlined,
-                  color: AppColors.primary,
-                ),
-                title: Text(
-                  'Ambil dari Kamera',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.ink,
-                  ),
-                ),
-                subtitle: Text(
-                  'Gunakan kamera ponsel untuk foto baru',
-                  style: AppTextStyles.caption,
-                ),
+              const SizedBox(height: 12),
+              _PhotoOptionRow(
+                icon: Icons.camera_alt_outlined,
+                label: 'Ambil dari kamera',
                 onTap: () async {
                   Navigator.pop(sheetCtx);
                   await _pickAndUploadImage(user.uid, ImageSource.camera);
                 },
               ),
-              ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                leading: const Icon(
-                  Icons.photo_library_outlined,
-                  color: AppColors.primary,
-                ),
-                title: Text(
-                  'Pilih dari Galeri',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.ink,
-                  ),
-                ),
-                subtitle: Text(
-                  'Pilih foto yang sudah ada di perangkat',
-                  style: AppTextStyles.caption,
-                ),
+              const Divider(height: 1, color: AppColors.divider),
+              _PhotoOptionRow(
+                icon: Icons.photo_library_outlined,
+                label: 'Pilih dari galeri',
                 onTap: () async {
                   Navigator.pop(sheetCtx);
                   await _pickAndUploadImage(user.uid, ImageSource.gallery);
                 },
               ),
-              if (hasPhoto)
-                ListTile(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  leading: const Icon(
-                    Icons.delete_outline_rounded,
-                    color: AppColors.error,
-                  ),
-                  title: Text(
-                    'Hapus Foto Profil',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.error,
-                    ),
-                  ),
-                  subtitle: Text(
-                    'Kembalikan ke ikon profil bawaan',
-                    style: AppTextStyles.caption,
-                  ),
+              if (hasPhoto) ...[
+                const Divider(height: 1, color: AppColors.divider),
+                _PhotoOptionRow(
+                  icon: Icons.delete_outline_rounded,
+                  label: 'Hapus foto profil',
+                  color: AppColors.error,
                   onTap: () async {
                     Navigator.pop(sheetCtx);
                     await _deleteProfilePhoto(user.uid);
                   },
                 ),
+              ],
             ],
           ),
         ),
@@ -271,24 +232,19 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     }
   }
 
-  InputDecoration _fieldDecoration({String? hintText}) {
+  InputDecoration _underlineDecoration({String? hintText}) {
     return InputDecoration(
       hintText: hintText,
-      filled: true,
-      fillColor: AppColors.background,
+      hintStyle: AppTextStyles.inputHint,
+      filled: false,
+      fillColor: Colors.transparent,
       isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: const BorderSide(color: Color(0xFFE5D4C8), width: 1),
+      contentPadding: const EdgeInsets.fromLTRB(2, 10, 2, 10),
+      enabledBorder: const UnderlineInputBorder(
+        borderSide: BorderSide(color: AppColors.border),
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
-      ),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: const BorderSide(color: Color(0xFFE5D4C8), width: 1),
+      focusedBorder: const UnderlineInputBorder(
+        borderSide: BorderSide(color: AppColors.primary, width: 1.5),
       ),
     );
   }
@@ -308,7 +264,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
             const DemoTopBar(title: 'Edit Profile', showBack: true),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
                 children: [
                   // ==================== FOTO PROFIL ====================
                   Center(
@@ -319,15 +275,14 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                               ? null
                               : () => _showPhotoActionSheet(user),
                           child: Container(
-                            width: 108,
-                            height: 108,
+                            width: 96,
+                            height: 96,
                             decoration: BoxDecoration(
                               color: AppColors.surfaceVariant,
-                              borderRadius: BorderRadius.circular(22),
-                              boxShadow: AppShadows.cardShadow,
+                              borderRadius: BorderRadius.circular(20),
                             ),
                             child: ClipRRect(
-                              borderRadius: BorderRadius.circular(22),
+                              borderRadius: BorderRadius.circular(20),
                               child: Stack(
                                 fit: StackFit.expand,
                                 children: [
@@ -338,10 +293,10 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                                       placeholder: (context, url) =>
                                           const Center(
                                         child: SizedBox(
-                                          width: 24,
-                                          height: 24,
+                                          width: 22,
+                                          height: 22,
                                           child: CircularProgressIndicator(
-                                            strokeWidth: 2.2,
+                                            strokeWidth: 2,
                                             color: AppColors.primary,
                                           ),
                                         ),
@@ -350,14 +305,14 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                                           const Icon(
                                         Icons.person_rounded,
                                         color: AppColors.inkVariant,
-                                        size: 52,
+                                        size: 46,
                                       ),
                                     )
                                   else
                                     const Icon(
                                       Icons.person_rounded,
                                       color: AppColors.inkVariant,
-                                      size: 52,
+                                      size: 46,
                                     ),
                                   if (_isUploadingPhoto)
                                     Container(
@@ -365,10 +320,10 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                                           Colors.black.withValues(alpha: 0.35),
                                       alignment: Alignment.center,
                                       child: const SizedBox(
-                                        width: 26,
-                                        height: 26,
+                                        width: 24,
+                                        height: 24,
                                         child: CircularProgressIndicator(
-                                          strokeWidth: 2.4,
+                                          strokeWidth: 2.2,
                                           color: Colors.white,
                                         ),
                                       ),
@@ -378,7 +333,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
                         GestureDetector(
                           onTap: _isUploadingPhoto
                               ? null
@@ -386,168 +341,19 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                           behavior: HitTestBehavior.opaque,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
+                              horizontal: 10,
                               vertical: 6,
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.camera_alt_outlined,
-                                  size: 17,
-                                  color: AppColors.primary,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  _isUploadingPhoto
-                                      ? 'Mengunggah foto...'
-                                      : 'Ubah foto profil',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.primary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // ==================== FORM DATA SISWA ====================
-                  Text(
-                    'Data Siswa',
-                    style: AppTextStyles.sectionTitle.copyWith(
-                      fontSize: 19,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: AppShadows.cardShadow,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Nama Lengkap
-                        Text(
-                          'Nama Lengkap',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: _nameController,
-                          textCapitalization: TextCapitalization.words,
-                          style: AppTextStyles.bodyMedium,
-                          decoration: _fieldDecoration(
-                            hintText: 'Masukkan nama lengkap',
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Kelas & Jurusan
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Kelas',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.ink,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  DropdownButtonFormField<String>(
-                                    initialValue: _selectedKelas,
-                                    style: AppTextStyles.bodyMedium,
-                                    items: kelasOptions
-                                        .map(
-                                          (k) => DropdownMenuItem(
-                                            value: k,
-                                            child: Text(k),
-                                          ),
-                                        )
-                                        .toList(),
-                                    onChanged: (val) {
-                                      if (val != null) {
-                                        setState(() => _selectedKelas = val);
-                                      }
-                                    },
-                                    decoration: _fieldDecoration(),
-                                  ),
-                                ],
+                            child: Text(
+                              _isUploadingPhoto
+                                  ? 'Mengunggah foto...'
+                                  : 'Ubah foto',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primary,
                               ),
                             ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Jurusan',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.ink,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  DropdownButtonFormField<String>(
-                                    initialValue: _selectedJurusan,
-                                    style: AppTextStyles.bodyMedium,
-                                    items: jurusanOptions
-                                        .map(
-                                          (j) => DropdownMenuItem(
-                                            value: j,
-                                            child: Text(j),
-                                          ),
-                                        )
-                                        .toList(),
-                                    onChanged: (val) {
-                                      if (val != null) {
-                                        setState(() => _selectedJurusan = val);
-                                      }
-                                    },
-                                    decoration: _fieldDecoration(),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Nomor WhatsApp
-                        Text(
-                          'Nomor WhatsApp',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: _phoneController,
-                          keyboardType: TextInputType.phone,
-                          style: AppTextStyles.bodyMedium,
-                          decoration: _fieldDecoration(
-                            hintText: '08xxxxxxxxxx',
                           ),
                         ),
                       ],
@@ -555,7 +361,102 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                   ),
                   const SizedBox(height: 28),
 
-                  // ==================== SIMPAN ====================
+                  // ==================== FORM UNDERLINE ALA LOGIN/REGIS ====================
+                  const _FieldLabel('Fullname'),
+                  TextField(
+                    controller: _nameController,
+                    textCapitalization: TextCapitalization.words,
+                    style: AppTextStyles.inputText,
+                    decoration: _underlineDecoration(hintText: 'Nama lengkap'),
+                  ),
+                  const SizedBox(height: 22),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const _FieldLabel('Class'),
+                            DropdownButtonFormField<String>(
+                              initialValue: _selectedKelas,
+                              isExpanded: true,
+                              dropdownColor: AppColors.background,
+                              icon: const Icon(
+                                Icons.keyboard_arrow_down,
+                                color: AppColors.textSecondary,
+                              ),
+                              style: AppTextStyles.inputText,
+                              items: kelasOptions
+                                  .map(
+                                    (k) => DropdownMenuItem(
+                                      value: k,
+                                      child: Text(
+                                        k,
+                                        style: AppTextStyles.inputText,
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (val) {
+                                if (val != null) {
+                                  setState(() => _selectedKelas = val);
+                                }
+                              },
+                              decoration: _underlineDecoration(),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const _FieldLabel('Major'),
+                            DropdownButtonFormField<String>(
+                              initialValue: _selectedJurusan,
+                              isExpanded: true,
+                              dropdownColor: AppColors.background,
+                              icon: const Icon(
+                                Icons.keyboard_arrow_down,
+                                color: AppColors.textSecondary,
+                              ),
+                              style: AppTextStyles.inputText,
+                              items: jurusanOptions
+                                  .map(
+                                    (j) => DropdownMenuItem(
+                                      value: j,
+                                      child: Text(
+                                        j,
+                                        style: AppTextStyles.inputText,
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (val) {
+                                if (val != null) {
+                                  setState(() => _selectedJurusan = val);
+                                }
+                              },
+                              decoration: _underlineDecoration(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 22),
+
+                  const _FieldLabel('No Telp / WhatsApp'),
+                  TextField(
+                    controller: _phoneController,
+                    keyboardType: TextInputType.phone,
+                    style: AppTextStyles.inputText,
+                    decoration: _underlineDecoration(hintText: '08xxxxxxxxxx'),
+                  ),
+                  const SizedBox(height: 36),
+
                   DemoPrimaryButton(
                     label: 'Simpan Perubahan',
                     isLoading: _isSaving,
@@ -565,6 +466,65 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  final String text;
+  const _FieldLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: GoogleFonts.plusJakartaSans(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w500,
+        color: AppColors.inkVariant,
+      ),
+    );
+  }
+}
+
+class _PhotoOptionRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color? color;
+  final VoidCallback onTap;
+
+  const _PhotoOptionRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = color ?? AppColors.ink;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 15),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: color ?? AppColors.primary),
+              const SizedBox(width: 14),
+              Text(
+                label,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: fg,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

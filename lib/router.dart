@@ -1,4 +1,11 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import 'ui/auth_page.dart';
 import 'ui/change_password_page.dart';
 import 'ui/change_username_page.dart';
@@ -10,49 +17,91 @@ import 'ui/main_shell.dart';
 import 'ui/order_page.dart';
 import 'ui/profile_page.dart';
 
-final GoRouter appRouter = GoRouter(
-  initialLocation: '/auth',
-  routes: [
-    GoRoute(
-      path: '/auth',
-      builder: (context, state) => const AuthPage(),
-    ),
-    GoRoute(
-      path: '/checkout',
-      builder: (context, state) => const CheckoutPage(),
-    ),
-    GoRoute(
-      path: '/edit-profile',
-      builder: (context, state) => const EditProfilePage(),
-    ),
-    GoRoute(
-      path: '/change-username',
-      builder: (context, state) => const ChangeUsernamePage(),
-    ),
-    GoRoute(
-      path: '/change-password',
-      builder: (context, state) => const ChangePasswordPage(),
-    ),
-    ShellRoute(
-      builder: (context, state, child) => MainShell(child: child),
-      routes: [
-        GoRoute(
-          path: '/home',
-          builder: (context, state) => const HomePage(),
-        ),
-        GoRoute(
-          path: '/order',
-          builder: (context, state) => const OrderPage(),
-        ),
-        GoRoute(
-          path: '/history',
-          builder: (context, state) => const HistoryPage(),
-        ),
-        GoRoute(
-          path: '/profile',
-          builder: (context, state) => const ProfilePage(),
-        ),
-      ],
-    ),
-  ],
-);
+class _AuthRouterRefreshListenable extends ChangeNotifier {
+  StreamSubscription<User?>? _subscription;
+
+  _AuthRouterRefreshListenable() {
+    if (Firebase.apps.isNotEmpty) {
+      _subscription = FirebaseAuth.instance.authStateChanges().listen((_) {
+        notifyListeners();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+}
+
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final hasFirebase = Firebase.apps.isNotEmpty;
+  final initialUser = hasFirebase ? FirebaseAuth.instance.currentUser : null;
+  final refreshListenable = _AuthRouterRefreshListenable();
+
+  final router = GoRouter(
+    initialLocation: initialUser != null ? '/home' : '/auth',
+    refreshListenable: refreshListenable,
+    redirect: (context, state) {
+      if (Firebase.apps.isEmpty) return null;
+
+      final loggedIn = FirebaseAuth.instance.currentUser != null;
+      final onAuthPage = state.matchedLocation == '/auth';
+
+      if (loggedIn && onAuthPage) return '/home';
+      if (!loggedIn && !onAuthPage) return '/auth';
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: '/auth',
+        builder: (context, state) => const AuthPage(),
+      ),
+      GoRoute(
+        path: '/checkout',
+        builder: (context, state) => const CheckoutPage(),
+      ),
+      GoRoute(
+        path: '/edit-profile',
+        builder: (context, state) => const EditProfilePage(),
+      ),
+      GoRoute(
+        path: '/change-username',
+        builder: (context, state) => const ChangeUsernamePage(),
+      ),
+      GoRoute(
+        path: '/change-password',
+        builder: (context, state) => const ChangePasswordPage(),
+      ),
+      ShellRoute(
+        builder: (context, state, child) => MainShell(child: child),
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (context, state) => const HomePage(),
+          ),
+          GoRoute(
+            path: '/order',
+            builder: (context, state) => const OrderPage(),
+          ),
+          GoRoute(
+            path: '/history',
+            builder: (context, state) => const HistoryPage(),
+          ),
+          GoRoute(
+            path: '/profile',
+            builder: (context, state) => const ProfilePage(),
+          ),
+        ],
+      ),
+    ],
+  );
+
+  ref.onDispose(() {
+    refreshListenable.dispose();
+    router.dispose();
+  });
+
+  return router;
+});

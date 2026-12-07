@@ -101,85 +101,62 @@ class _ChangeUsernamePageState extends ConsumerState<ChangeUsernamePage> {
             const DemoTopBar(title: 'Username', showBack: true),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
                 children: [
                   Text(
-                    'Username dipakai buat login ke akun Dian Catering kamu.',
+                    'Dipakai buat login ke akun Dian Catering kamu.',
                     style: AppTextStyles.bodySmall.copyWith(
                       color: AppColors.inkVariant,
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: AppShadows.cardShadow,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Username baru',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: _usernameController,
-                          autocorrect: false,
-                          textInputAction: TextInputAction.done,
-                          onSubmitted: (_) {
-                            if (!_isSaving) _saveUsername(user);
-                          },
-                          style: AppTextStyles.bodyMedium,
-                          decoration: InputDecoration(
-                            prefixText: '@ ',
-                            prefixStyle: GoogleFonts.plusJakartaSans(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
-                            ),
-                            hintText: 'username_baru',
-                            filled: true,
-                            fillColor: AppColors.background,
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 14,
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(AppRadius.md),
-                              borderSide: const BorderSide(
-                                color: Color(0xFFE5D4C8),
-                                width: 1,
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(AppRadius.md),
-                              borderSide: const BorderSide(
-                                color: AppColors.primary,
-                                width: 1.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Minimal 3 karakter, huruf kecil tanpa spasi.',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
+                  const SizedBox(height: 28),
+                  Text(
+                    'Username',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.inkVariant,
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  TextField(
+                    controller: _usernameController,
+                    autocorrect: false,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) {
+                      if (!_isSaving) _saveUsername(user);
+                    },
+                    style: AppTextStyles.inputText,
+                    decoration: InputDecoration(
+                      prefixText: '@',
+                      prefixStyle: GoogleFonts.plusJakartaSans(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
+                      hintText: 'username_baru',
+                      hintStyle: AppTextStyles.inputHint,
+                      filled: false,
+                      fillColor: Colors.transparent,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.fromLTRB(2, 10, 2, 10),
+                      enabledBorder: const UnderlineInputBorder(
+                        borderSide: BorderSide(color: AppColors.border),
+                      ),
+                      focusedBorder: const UnderlineInputBorder(
+                        borderSide:
+                            BorderSide(color: AppColors.primary, width: 1.5),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Minimal 3 karakter, huruf kecil tanpa spasi.',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 36),
                   DemoPrimaryButton(
                     label: 'Simpan Username',
                     isLoading: _isSaving,

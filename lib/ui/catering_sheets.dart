@@ -6,7 +6,8 @@ import '../services/admin_whatsapp_service.dart';
 import 'shared_widgets.dart';
 
 /// Bottom sheet Info Katering bersama (dipakai di Home [?] dan Profile).
-/// Menggunakan `useRootNavigator: true` agar menutupi BottomNavigationBar penuh.
+/// Flat langsung di atas permukaan sheet (tanpa card-in-sheet) dan memakai
+/// `useRootNavigator: true` agar menutupi BottomNavigationBar penuh.
 void showCateringInfoSheet(
   BuildContext context, {
   required String userName,
@@ -23,13 +24,13 @@ void showCateringInfoSheet(
     builder: (sheetContext) {
       return SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const _SheetHandle(),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               Text(
                 'Info Katering',
                 style: GoogleFonts.playfairDisplay(
@@ -38,49 +39,31 @@ void showCateringInfoSheet(
                   color: AppColors.ink,
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Jadwal & aturan pesan Dian Catering',
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.inkVariant,
-                ),
+              const SizedBox(height: 14),
+              const _FlatInfoRow(
+                label: 'Batas pesan',
+                value: '21:30 WIB',
+                note: 'Untuk menu hari berikutnya',
               ),
-              const SizedBox(height: 18),
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: AppShadows.cardShadow,
-                ),
-                child: const Column(
-                  children: [
-                    _InfoKeyValueRow(
-                      label: 'Batas pesan',
-                      value: '21:30 WIB',
-                      note: 'Untuk menu hari berikutnya',
-                    ),
-                    _SheetDivider(),
-                    _InfoKeyValueRow(
-                      label: 'Pengantaran',
-                      value: 'Senin–Jumat',
-                      note: 'Tiba di sekolah jam 11:30–12:00 WIB',
-                    ),
-                    _SheetDivider(),
-                    _InfoKeyValueRow(
-                      label: 'Harga',
-                      value: 'Rp 20.000 / box',
-                      note: 'Harga flat untuk semua menu harian',
-                    ),
-                    _SheetDivider(),
-                    _InfoKeyValueRow(
-                      label: 'Pay Later',
-                      value: 'Maks Rp 100.000',
-                      note: 'Konfirmasi admin & lunasi tiap Jumat',
-                    ),
-                  ],
-                ),
+              const Divider(height: 1, color: AppColors.divider),
+              const _FlatInfoRow(
+                label: 'Pengantaran',
+                value: 'Senin–Jumat',
+                note: '11:30–12:00 WIB di sekolah',
               ),
-              const SizedBox(height: 18),
+              const Divider(height: 1, color: AppColors.divider),
+              const _FlatInfoRow(
+                label: 'Harga',
+                value: 'Rp 20.000 / box',
+                note: 'Flat untuk semua menu harian',
+              ),
+              const Divider(height: 1, color: AppColors.divider),
+              const _FlatInfoRow(
+                label: 'Pay Later',
+                value: 'Maks Rp 100.000',
+                note: 'Konfirmasi admin, lunasi tiap Jumat',
+              ),
+              const SizedBox(height: 22),
               DemoPrimaryButton(
                 label: 'Chat Admin',
                 icon: Icons.chat_bubble_outline_rounded,
@@ -103,7 +86,8 @@ void showCateringInfoSheet(
 }
 
 /// Bottom sheet Hubungi Admin bersama (dipakai di Home & Profile).
-/// Menggunakan `useRootNavigator: true` agar menutupi BottomNavigationBar penuh.
+/// Flat langsung di atas permukaan sheet (tanpa card-in-sheet) dan memakai
+/// `useRootNavigator: true` agar menutupi BottomNavigationBar penuh.
 void showContactAdminSheet(
   BuildContext context, {
   required String userName,
@@ -122,13 +106,13 @@ void showContactAdminSheet(
     builder: (sheetContext) {
       return SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const _SheetHandle(),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               Text(
                 'Hubungi Admin',
                 style: GoogleFonts.playfairDisplay(
@@ -139,82 +123,64 @@ void showContactAdminSheet(
               ),
               const SizedBox(height: 4),
               Text(
-                'Pilih topik biar chat WhatsApp langsung terisi',
+                'Pilih topik chat WhatsApp',
                 style: AppTextStyles.bodySmall.copyWith(
                   color: AppColors.inkVariant,
                 ),
               ),
-              const SizedBox(height: 18),
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: AppShadows.cardShadow,
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Column(
-                    children: [
-                      _ContactTopicRow(
-                        icon: Icons.restaurant_menu_rounded,
-                        title: 'Request menu & alergi',
-                        subtitle: 'Saran lauk atau info alergi makanan',
-                        onTap: () {
-                          Navigator.pop(sheetContext);
-                          AdminWhatsappService.open(
-                            purpose: AdminWhatsappPurpose.allergyPreference,
-                            name: userName,
-                            kelas: userClass,
-                          );
-                        },
-                      ),
-                      const _SheetDivider(indent: 50),
-                      _ContactTopicRow(
-                        icon: Icons.receipt_long_outlined,
-                        title: 'Konfirmasi Pay Later',
-                        subtitle: 'Konfirmasi ngutang atau bayar tagihan',
-                        onTap: () {
-                          Navigator.pop(sheetContext);
-                          AdminWhatsappService.open(
-                            purpose: AdminWhatsappPurpose.debtPayment,
-                            name: userName,
-                            kelas: userClass,
-                            total: debtAmount,
-                            periode: debtPeriod,
-                          );
-                        },
-                      ),
-                      const _SheetDivider(indent: 50),
-                      _ContactTopicRow(
-                        icon: Icons.report_gmailerrorred_rounded,
-                        title: 'Kendala pesanan',
-                        subtitle: 'Pesanan kurang, salah, atau terlambat',
-                        onTap: () {
-                          Navigator.pop(sheetContext);
-                          AdminWhatsappService.open(
-                            purpose: AdminWhatsappPurpose.complaint,
-                            name: userName,
-                            kelas: userClass,
-                          );
-                        },
-                      ),
-                      const _SheetDivider(indent: 50),
-                      _ContactTopicRow(
-                        icon: Icons.chat_bubble_outline_rounded,
-                        title: 'Tanya hal lain',
-                        subtitle: 'Bantuan umum soal jadwal & akun',
-                        onTap: () {
-                          Navigator.pop(sheetContext);
-                          AdminWhatsappService.open(
-                            purpose: AdminWhatsappPurpose.other,
-                            name: userName,
-                            kelas: userClass,
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
+              const SizedBox(height: 12),
+              _FlatTopicRow(
+                icon: Icons.restaurant_menu_rounded,
+                title: 'Request menu & alergi',
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  AdminWhatsappService.open(
+                    purpose: AdminWhatsappPurpose.allergyPreference,
+                    name: userName,
+                    kelas: userClass,
+                  );
+                },
+              ),
+              const Divider(height: 1, color: AppColors.divider),
+              _FlatTopicRow(
+                icon: Icons.receipt_long_outlined,
+                title: 'Konfirmasi Pay Later',
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  AdminWhatsappService.open(
+                    purpose: AdminWhatsappPurpose.debtPayment,
+                    name: userName,
+                    kelas: userClass,
+                    total: debtAmount,
+                    periode: debtPeriod,
+                  );
+                },
+              ),
+              const Divider(height: 1, color: AppColors.divider),
+              _FlatTopicRow(
+                icon: Icons.report_gmailerrorred_rounded,
+                title: 'Kendala pesanan',
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  AdminWhatsappService.open(
+                    purpose: AdminWhatsappPurpose.complaint,
+                    name: userName,
+                    kelas: userClass,
+                  );
+                },
+              ),
+              const Divider(height: 1, color: AppColors.divider),
+              _FlatTopicRow(
+                icon: Icons.chat_bubble_outline_rounded,
+                title: 'Tanya hal lain',
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  AdminWhatsappService.open(
+                    purpose: AdminWhatsappPurpose.other,
+                    name: userName,
+                    kelas: userClass,
+                  );
+                },
               ),
             ],
           ),
@@ -231,7 +197,7 @@ class _SheetHandle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Container(
-        width: 38,
+        width: 36,
         height: 4,
         decoration: BoxDecoration(
           color: const Color(0xFFD8C6BA),
@@ -242,28 +208,12 @@ class _SheetHandle extends StatelessWidget {
   }
 }
 
-class _SheetDivider extends StatelessWidget {
-  final double indent;
-  const _SheetDivider({this.indent = 16});
-
-  @override
-  Widget build(BuildContext context) {
-    return Divider(
-      height: 1,
-      thickness: 1,
-      indent: indent,
-      endIndent: 16,
-      color: const Color(0xFFF2E8E0),
-    );
-  }
-}
-
-class _InfoKeyValueRow extends StatelessWidget {
+class _FlatInfoRow extends StatelessWidget {
   final String label;
   final String value;
   final String note;
 
-  const _InfoKeyValueRow({
+  const _FlatInfoRow({
     required this.label,
     required this.value,
     required this.note,
@@ -272,7 +222,7 @@ class _InfoKeyValueRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -282,7 +232,7 @@ class _InfoKeyValueRow extends StatelessWidget {
                 child: Text(
                   label,
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w500,
                     color: AppColors.inkVariant,
                   ),
@@ -291,18 +241,18 @@ class _InfoKeyValueRow extends StatelessWidget {
               Text(
                 value,
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 14,
+                  fontSize: 14.5,
                   fontWeight: FontWeight.w700,
                   color: AppColors.ink,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 2),
           Text(
             note,
             style: GoogleFonts.plusJakartaSans(
-              fontSize: 12,
+              fontSize: 12.5,
               fontWeight: FontWeight.w400,
               color: AppColors.textSecondary,
               height: 1.35,
@@ -314,16 +264,14 @@ class _InfoKeyValueRow extends StatelessWidget {
   }
 }
 
-class _ContactTopicRow extends StatelessWidget {
+class _FlatTopicRow extends StatelessWidget {
   final IconData icon;
   final String title;
-  final String subtitle;
   final VoidCallback onTap;
 
-  const _ContactTopicRow({
+  const _FlatTopicRow({
     required this.icon,
     required this.title,
-    required this.subtitle,
     required this.onTap,
   });
 
@@ -334,40 +282,21 @@ class _ContactTopicRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.symmetric(vertical: 15),
           child: Row(
             children: [
               Icon(icon, size: 20, color: AppColors.primary),
               const SizedBox(width: 14),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.ink,
-                        height: 1.25,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w400,
-                        color: AppColors.inkVariant,
-                        height: 1.3,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                child: Text(
+                  title,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.ink,
+                  ),
                 ),
               ),
-              const SizedBox(width: 8),
               const Icon(
                 Icons.chevron_right_rounded,
                 size: 20,

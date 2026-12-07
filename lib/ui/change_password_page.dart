@@ -67,32 +67,31 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
     }
   }
 
-  InputDecoration _passwordDecoration({
+  InputDecoration _underlinePasswordDecoration({
     required String hintText,
     required bool obscure,
     required VoidCallback onToggle,
   }) {
     return InputDecoration(
       hintText: hintText,
-      filled: true,
-      fillColor: AppColors.background,
+      hintStyle: AppTextStyles.inputHint,
+      filled: false,
+      fillColor: Colors.transparent,
       isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: const BorderSide(color: Color(0xFFE5D4C8), width: 1),
+      contentPadding: const EdgeInsets.fromLTRB(2, 10, 2, 10),
+      enabledBorder: const UnderlineInputBorder(
+        borderSide: BorderSide(color: AppColors.border),
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+      focusedBorder: const UnderlineInputBorder(
+        borderSide: BorderSide(color: AppColors.primary, width: 1.5),
       ),
       suffixIcon: IconButton(
+        onPressed: onToggle,
         icon: Icon(
           obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-          color: AppColors.inkVariant,
+          color: AppColors.textSecondary,
           size: 20,
         ),
-        onPressed: onToggle,
       ),
     );
   }
@@ -107,100 +106,63 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
             const DemoTopBar(title: 'Ubah Password', showBack: true),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
                 children: [
                   Text(
-                    'Masukkan password lama dulu, lalu buat password baru.',
+                    'Masukkan password lama, lalu isi password baru kamu.',
                     style: AppTextStyles.bodySmall.copyWith(
                       color: AppColors.inkVariant,
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: AppShadows.cardShadow,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Password lama',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: _currentPasswordController,
-                          obscureText: _obscureCurrent,
-                          textInputAction: TextInputAction.next,
-                          style: AppTextStyles.bodyMedium,
-                          decoration: _passwordDecoration(
-                            hintText: 'Masukkan password lama',
-                            obscure: _obscureCurrent,
-                            onToggle: () => setState(
-                              () => _obscureCurrent = !_obscureCurrent,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Password baru',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: _newPasswordController,
-                          obscureText: _obscureNew,
-                          textInputAction: TextInputAction.next,
-                          style: AppTextStyles.bodyMedium,
-                          decoration: _passwordDecoration(
-                            hintText: 'Minimal 6 karakter',
-                            obscure: _obscureNew,
-                            onToggle: () => setState(
-                              () => _obscureNew = !_obscureNew,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Ulangi password baru',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: _confirmPasswordController,
-                          obscureText: _obscureConfirm,
-                          textInputAction: TextInputAction.done,
-                          onSubmitted: (_) {
-                            if (!_isSaving) _savePassword();
-                          },
-                          style: AppTextStyles.bodyMedium,
-                          decoration: _passwordDecoration(
-                            hintText: 'Ketik ulang password baru',
-                            obscure: _obscureConfirm,
-                            onToggle: () => setState(
-                              () => _obscureConfirm = !_obscureConfirm,
-                            ),
-                          ),
-                        ),
-                      ],
+                  const SizedBox(height: 28),
+                  const _FieldLabel('Password lama'),
+                  TextField(
+                    controller: _currentPasswordController,
+                    obscureText: _obscureCurrent,
+                    textInputAction: TextInputAction.next,
+                    style: AppTextStyles.inputText,
+                    decoration: _underlinePasswordDecoration(
+                      hintText: 'Password saat ini',
+                      obscure: _obscureCurrent,
+                      onToggle: () => setState(
+                        () => _obscureCurrent = !_obscureCurrent,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 22),
+                  const _FieldLabel('Password baru'),
+                  TextField(
+                    controller: _newPasswordController,
+                    obscureText: _obscureNew,
+                    textInputAction: TextInputAction.next,
+                    style: AppTextStyles.inputText,
+                    decoration: _underlinePasswordDecoration(
+                      hintText: 'Minimal 6 karakter',
+                      obscure: _obscureNew,
+                      onToggle: () => setState(
+                        () => _obscureNew = !_obscureNew,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  const _FieldLabel('Konfirmasi password'),
+                  TextField(
+                    controller: _confirmPasswordController,
+                    obscureText: _obscureConfirm,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) {
+                      if (!_isSaving) _savePassword();
+                    },
+                    style: AppTextStyles.inputText,
+                    decoration: _underlinePasswordDecoration(
+                      hintText: 'Ketik ulang password baru',
+                      obscure: _obscureConfirm,
+                      onToggle: () => setState(
+                        () => _obscureConfirm = !_obscureConfirm,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 36),
                   DemoPrimaryButton(
                     label: 'Simpan Password',
                     isLoading: _isSaving,
@@ -211,6 +173,23 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  final String text;
+  const _FieldLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: GoogleFonts.plusJakartaSans(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w500,
+        color: AppColors.inkVariant,
       ),
     );
   }
