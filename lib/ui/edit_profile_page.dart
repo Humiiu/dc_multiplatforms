@@ -275,12 +275,12 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     return InputDecoration(
       hintText: hintText,
       filled: true,
-      fillColor: AppColors.surfaceVariant,
+      fillColor: AppColors.background,
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: const BorderSide(color: AppColors.border, width: 1),
+        borderSide: const BorderSide(color: Color(0xFFE5D4C8), width: 1),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -288,7 +288,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
       ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: const BorderSide(color: AppColors.border, width: 1),
+        borderSide: const BorderSide(color: Color(0xFFE5D4C8), width: 1),
       ),
     );
   }

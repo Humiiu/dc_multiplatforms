@@ -11,7 +11,7 @@ import '../models/user.dart';
 import '../providers/menu_provider.dart';
 import '../providers/order_provider.dart';
 import '../providers/user_provider.dart';
-import '../services/admin_whatsapp_service.dart';
+import 'catering_sheets.dart';
 import 'demo_state.dart';
 import 'shared_widgets.dart';
 
@@ -86,7 +86,14 @@ class _HomePageState extends ConsumerState<HomePage> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [
-            DemoTopBar(showBrand: true, onHelpTap: () => _showHelpSheet(context, displayName, displayClass)),
+            DemoTopBar(
+              showBrand: true,
+              onHelpTap: () => showCateringInfoSheet(
+                context,
+                userName: displayName,
+                userClass: displayClass,
+              ),
+            ),
             const SizedBox(height: 8),
             Text('WELCOME', style: AppText.overline),
             const SizedBox(height: 4),
@@ -116,7 +123,14 @@ class _HomePageState extends ConsumerState<HomePage> {
               menus: carouselMenus,
             ),
             const SizedBox(height: 32),
-            _RequestCard(onTap: () => _showAdminSheet(context, displayName, displayClass)),
+            _RequestCard(
+              onTap: () => showContactAdminSheet(
+                context,
+                userName: displayName,
+                userClass: displayClass,
+                debtAmount: debtAmount,
+              ),
+            ),
             const SizedBox(height: 24),
             _PrimaryButton(
               label: 'Start Buying!',
@@ -127,213 +141,6 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
       ),
       ),
-    );
-  }
-
-  void _showHelpSheet(BuildContext context, String userName, String userClass) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
-      ),
-      builder: (sheetContext) {
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE0D8D6),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  'Panduan & Informasi',
-                  style: GoogleFonts.playfairDisplay(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const _HelpInfoTile(
-                  icon: Icons.access_time_rounded,
-                  title: 'Batas Waktu Order',
-                  description:
-                      'Pemesanan untuk menu esok hari ditutup setiap malam maksimal pukul 21:30 WIB.',
-                ),
-                const SizedBox(height: 12),
-                const _HelpInfoTile(
-                  icon: Icons.receipt_long_outlined,
-                  title: 'Ketentuan Pay Later (Ngutang)',
-                  description:
-                      'Maksimal plafon tagihan berjalan adalah Rp 100.000. Pelunasan dilakukan setiap hari Jumat / akhir minggu.',
-                ),
-                const SizedBox(height: 12),
-                const _HelpInfoTile(
-                  icon: Icons.chat_outlined,
-                  title: 'Hubungi Admin',
-                  description:
-                      'Perlu konfirmasi pembayaran atau punya pertanyaan? Hubungi admin katering kami via WhatsApp.',
-                ),
-                const SizedBox(height: 20),
-                DemoPrimaryButton(
-                  label: 'Chat WhatsApp Admin',
-                  icon: Icons.chat,
-                  onPressed: () {
-                    Navigator.pop(sheetContext);
-                    AdminWhatsappService.open(
-                      purpose: AdminWhatsappPurpose.other,
-                      name: userName,
-                      kelas: userClass,
-                      details: 'Halo admin, saya butuh bantuan terkait katering',
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  void _showAdminSheet(BuildContext context, String userName, String userClass) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
-      ),
-      builder: (sheetContext) {
-        final options = [
-          _AdminSheetOption(
-            title: 'Request menu khusus',
-            onTap: () {
-              Navigator.pop(sheetContext);
-              AdminWhatsappService.open(
-                purpose: AdminWhatsappPurpose.menuRequest,
-                name: userName,
-                kelas: userClass,
-                details: 'Menu favorit saya...',
-              );
-            },
-          ),
-          _AdminSheetOption(
-            title: 'Alergi / preferensi makanan',
-            onTap: () {
-              Navigator.pop(sheetContext);
-              AdminWhatsappService.open(
-                purpose: AdminWhatsappPurpose.allergyPreference,
-                name: userName,
-                kelas: userClass,
-                details: 'Tidak suka pedas dan alergi kacang',
-              );
-            },
-          ),
-          _AdminSheetOption(
-            title: 'Keluhan',
-            onTap: () {
-              Navigator.pop(sheetContext);
-              AdminWhatsappService.open(
-                purpose: AdminWhatsappPurpose.complaint,
-                name: userName,
-                kelas: userClass,
-                details: 'Pesanan minggu ini kurang sesuai jadwal pengiriman',
-              );
-            },
-          ),
-          _AdminSheetOption(
-            title: 'Hutang / bayar hutang',
-            onTap: () {
-              Navigator.pop(sheetContext);
-              AdminWhatsappService.open(
-                purpose: AdminWhatsappPurpose.debtPayment,
-                name: userName,
-                kelas: userClass,
-                total: 60000,
-                periode: 'Oktober, Minggu 2',
-              );
-            },
-          ),
-          _AdminSheetOption(
-            title: 'Butuh bantuan lain',
-            onTap: () {
-              Navigator.pop(sheetContext);
-              AdminWhatsappService.open(
-                purpose: AdminWhatsappPurpose.other,
-                name: userName,
-                kelas: userClass,
-                details: 'Saya butuh bantuan terkait jadwal pengiriman',
-              );
-            },
-          ),
-        ];
-
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 48,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  'Hubungi Admin',
-                  style: AppText.sectionTitle.copyWith(fontSize: 22),
-                ),
-                const SizedBox(height: 12),
-                ...options.map(
-                  (option) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 4,
-                      ),
-                      tileColor: AppColors.surfaceVariant,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      leading: const Icon(
-                        Icons.chat_bubble_outline,
-                        color: AppColors.primary,
-                      ),
-                      title: Text(
-                        option.title,
-                        style: AppTextStyles.bodyMediumBold,
-                      ),
-                      trailing: const Icon(
-                        Icons.arrow_forward_ios,
-                        size: 14,
-                        color: AppColors.textSecondary,
-                      ),
-                      onTap: option.onTap,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }
@@ -387,16 +194,6 @@ const List<HomeMenuItem> _kMenus = [
 // ============================================================================
 // Helper classes
 // ============================================================================
-
-class _AdminSheetOption {
-  final String title;
-  final VoidCallback onTap;
-
-  const _AdminSheetOption({
-    required this.title,
-    required this.onTap,
-  });
-}
 
 // ---------------------------------------------------------------------------
 // Debt Card (Sisa Tagihan / Hutang)
@@ -1078,68 +875,6 @@ class _OutlinedPill extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _HelpInfoTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String description;
-
-  const _HelpInfoTile({
-    required this.icon,
-    required this.title,
-    required this.description,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFDEA5),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, color: AppColors.primaryDark, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  description,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w400,
-                    color: AppColors.inkVariant,
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

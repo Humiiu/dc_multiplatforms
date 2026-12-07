@@ -1,5 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'ui/auth_page.dart';
+import 'ui/change_password_page.dart';
+import 'ui/change_username_page.dart';
 import 'ui/checkout_page.dart';
 import 'ui/edit_profile_page.dart';
 import 'ui/history_page.dart';
@@ -22,6 +24,14 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/edit-profile',
       builder: (context, state) => const EditProfilePage(),
+    ),
+    GoRoute(
+      path: '/change-username',
+      builder: (context, state) => const ChangeUsernamePage(),
+    ),
+    GoRoute(
+      path: '/change-password',
+      builder: (context, state) => const ChangePasswordPage(),
     ),
     ShellRoute(
       builder: (context, state, child) => MainShell(child: child),

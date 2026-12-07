@@ -8,7 +8,7 @@
 - Order: Urutan mengikuti Figma: Select Days â†’ Order Summary â†’ Payment Method. Semua kartu hari tetap dapat dipilih, dengan state selected, ringkasan, dan pilihan pembayaran.
 - Checkout: Header TOTAL BILL, kartu QRIS/Virtual Account/E-Wallet dengan state selected, total, dan CTA footer mengikuti design context Figma.
 - History: Header, ikon receipt, judul/total terpusat, filter Semua/Sudah Lunas/Belum Lunas, badge status ikon berwarna, baris detail peach, dan CTA Bayar Sekarang diselaraskan ke screenshot referensi.
-- Profile: Seluruh halaman diselaraskan dengan bahasa visual Home, Order, History, dan `docs/profile.png`. Kartu profil atas (`_ProfileHeaderCard`) memakai kartu putih tanpa border dengan bayangan lembut & glow peach hangat sudut kanan atas (selaras `_DebtCard` Home), avatar kotak rounded proporsi GoPay `66×66` tanpa ikon kamera overlay, nama Playfair Display bold, nomor HP, `XII · RPL`, dan tautan `Edit Profile` yang membuka halaman terpisah `EditProfilePage` (`/edit-profile`). Bagian bawah memakai kartu aksi warm peach (`AppColors.chipBackground`) dengan tile ikon solid maroon/emas khas Dian Catering (`Account`: Username, Ubah Password; `Support`: Hubungi Admin, Info Katering), copywriting natural campur Inggris–Indonesia, dan tombol `Logout` rata tengah simpel.
+- Profile: Seluruh halaman diselaraskan dengan bahasa visual Home, Order, History, dan `docs/profile.png`. Kartu profil atas (`_ProfileHeaderCard`) memakai kartu putih tanpa border dengan bayangan lembut & glow peach hangat sudut kanan atas (selaras `_DebtCard` Home), avatar kotak rounded proporsi GoPay `66×66` tanpa ikon kamera overlay, nama Playfair Display bold, nomor HP, `XII · RPL`, dan tautan `Edit Profile`. Aksi form dipisah ke halaman sendiri yang lega: `EditProfilePage` (`/edit-profile`), `ChangeUsernamePage` (`/change-username`), dan `ChangePasswordPage` (`/change-password`). Bagian bawah memakai kartu aksi warm peach (`AppColors.chipBackground`) dengan tile ikon solid maroon/emas khas Dian Catering, dan tombol `Logout` rata tengah simpel. Sheet `Info Katering` dan `Hubungi Admin` disatukan dengan Home di `lib/ui/catering_sheets.dart` memakai `useRootNavigator: true` agar menutupi BottomNavigationBar penuh, tanpa kotak kartu AI slop berulang.
 - Bottom Navigation: Tinggi 64 px, diletakkan di tengah dengan lebar maksimum, ikon dan label tetap sejajar serta state aktif maroon.
 - Login/Register: Teks tab terpilih putih; dropdown kelas/jurusan menggunakan dekorasi underline transparan yang sama dengan text field. Logo dipusatkan eksplisit.
 
@@ -21,8 +21,8 @@ Catatan desain: Figma MCP berhasil memberikan design context dan screenshot untu
 - Order: `lib/ui/order_page.dart`, `lib/ui/demo_state.dart`
 - Checkout: `lib/ui/checkout_page.dart`, `lib/ui/demo_state.dart`
 - History: `lib/ui/history_page.dart`, `lib/ui/demo_state.dart`
-- Profile: `lib/ui/profile_page.dart`, `lib/ui/edit_profile_page.dart`, `lib/router.dart`
-- Shared/Theme/Layout: `lib/core/theme.dart`, `lib/ui/shared_widgets.dart`, `lib/ui/main_shell.dart`
+- Profile: `lib/ui/profile_page.dart`, `lib/ui/edit_profile_page.dart`, `lib/ui/change_username_page.dart`, `lib/ui/change_password_page.dart`, `lib/router.dart`
+- Shared/Theme/Layout: `lib/core/theme.dart`, `lib/ui/shared_widgets.dart`, `lib/ui/catering_sheets.dart`, `lib/ui/main_shell.dart`
 - Admin contact flow: `lib/services/admin_whatsapp_service.dart`
 
 ## 3. Design token & widget reusable yang dibuat
