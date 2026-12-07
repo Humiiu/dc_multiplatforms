@@ -36,6 +36,22 @@ void main() {
       expect(menu.isAvailable, isTrue);
     });
 
+    test('fromMap treats name as food title when title field is absent (RTDB format)', () {
+      final map = {
+        'name': 'Ayam Goreng Mentega',
+        'price': 20000,
+        'imageUrl': 'https://example.com/ayam.jpg',
+      };
+
+      final menu = CateringDayMenu.fromMap('senin', map);
+      expect(menu.key, 'senin');
+      expect(menu.name, 'Senin');
+      expect(menu.dayLabel, 'Senin');
+      expect(menu.title, 'Ayam Goreng Mentega');
+      expect(menu.description, isEmpty);
+      expect(menu.price, 20000);
+    });
+
     test('fromMap provides safe fallbacks for missing fields', () {
       final map = <String, dynamic>{};
       final menu = CateringDayMenu.fromMap('selasa', map);

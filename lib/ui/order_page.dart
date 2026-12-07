@@ -228,14 +228,16 @@ class OrderPage extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  day.menu,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.inkVariant,
-                    height: 1.5,
+                if (day.menu.trim().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    day.menu,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.inkVariant,
+                      height: 1.5,
+                    ),
                   ),
-                ),
+                ],
                 const SizedBox(height: 22),
 
                 DemoPrimaryButton(
@@ -372,18 +374,20 @@ class _DayMenuCard extends StatelessWidget {
                           height: 1.25,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        day.menu,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w400,
-                          color: AppColors.inkVariant,
-                          height: 1.35,
+                      if (day.menu.trim().isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          day.menu,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w400,
+                            color: AppColors.inkVariant,
+                            height: 1.35,
+                          ),
                         ),
-                      ),
+                      ],
                       const SizedBox(height: 5),
                       Text(
                         demoRupiah(day.price),

@@ -80,7 +80,7 @@ final orderDaysProvider = Provider<List<DemoDay>>((ref) {
     return DemoDay(
       key: m.key,
       name: m.name,
-      menu: m.description.isNotEmpty ? m.description : m.title,
+      menu: m.description,
       title: m.title,
       dayLabel: m.dayLabel,
       imageUrl: m.imageUrl,

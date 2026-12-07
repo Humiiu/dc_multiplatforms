@@ -57,10 +57,26 @@ class CateringDayMenu {
       'jumat': 'Jumat',
     };
     final normalizedKey = key.toLowerCase();
-    final name = (map['name'] as String?) ?? dayNames[normalizedKey] ?? key;
-    final dayLabel = (map['dayLabel'] as String?) ?? name;
-    final title = (map['title'] ?? map['name'] ?? 'Menu $name') as String;
-    final description = (map['description'] ?? map['menu'] ?? map['subtitle'] ?? '') as String;
+    final canonicalDayName = dayNames[normalizedKey] ?? key;
+    final rawTitle = (map['title'] as String?)?.trim();
+    final rawName = (map['name'] as String?)?.trim();
+    final rawDayLabel = (map['dayLabel'] as String?)?.trim();
+    final hasExplicitTitle = rawTitle != null && rawTitle.isNotEmpty;
+
+    // Jika `title` tidak ada (format RTDB: { name: "Ayam Goreng Mentega" }),
+    // maka `name` pada map adalah nama makanan, bukan nama hari.
+    final name = (hasExplicitTitle && rawName != null && rawName.isNotEmpty)
+        ? rawName
+        : canonicalDayName;
+    final dayLabel = (rawDayLabel != null && rawDayLabel.isNotEmpty)
+        ? rawDayLabel
+        : name;
+    final title = hasExplicitTitle
+        ? rawTitle
+        : ((rawName != null && rawName.isNotEmpty) ? rawName : 'Menu $name');
+    final description =
+        ((map['description'] ?? map['menu'] ?? map['subtitle'] ?? '') as String)
+            .trim();
     final price = ((map['price'] ?? 20000) as num).toInt();
     final imageUrl = map['imageUrl'] as String?;
     final isAvailable = (map['isAvailable'] as bool?) ?? true;
