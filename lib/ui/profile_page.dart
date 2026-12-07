@@ -48,14 +48,7 @@ class ProfilePage extends ConsumerWidget {
                 'Profile',
                 style: AppTextStyles.welcome,
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Atur akun dan info katering kamu',
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
 
               // ==================== KARTU PROFIL SISWA ====================
               _ProfileHeaderCard(
@@ -91,12 +84,12 @@ class ProfilePage extends ConsumerWidget {
               // ==================== SECTION 2: SUPPORT ====================
               const _SectionTitle(title: 'Support'),
               _ProfileActionCard(
-                icon: Icons.headset_mic_outlined,
-                tileColor: AppColors.primary,
-                iconColor: Colors.white,
-                title: 'Hubungi Admin',
-                subtitle: 'Chat admin via WhatsApp',
-                onTap: () => showContactAdminSheet(
+                icon: Icons.schedule_rounded,
+                tileColor: AppColors.tertiaryContainer,
+                iconColor: AppColors.tertiary,
+                title: 'Info Katering',
+                subtitle: 'Jadwal antar & batas order',
+                onTap: () => showCateringInfoSheet(
                   context,
                   userName: displayName,
                   userClass: displayClass,
@@ -104,12 +97,12 @@ class ProfilePage extends ConsumerWidget {
               ),
               const SizedBox(height: 10),
               _ProfileActionCard(
-                icon: Icons.schedule_rounded,
-                tileColor: AppColors.tertiaryContainer,
-                iconColor: AppColors.tertiary,
-                title: 'Info Katering',
-                subtitle: 'Jadwal antar & batas order',
-                onTap: () => showCateringInfoSheet(
+                icon: Icons.headset_mic_outlined,
+                tileColor: AppColors.primary,
+                iconColor: Colors.white,
+                title: 'Hubungi Admin',
+                subtitle: 'Chat admin via WhatsApp',
+                onTap: () => showContactAdminSheet(
                   context,
                   userName: displayName,
                   userClass: displayClass,

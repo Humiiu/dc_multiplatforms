@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -521,13 +522,13 @@ class _MenuCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Preview Area with warm peach gradient
+            // Top Preview Area: render foto menu Firebase bila ada, fallback warm peach gradient
             Expanded(
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  DecoratedBox(
-                    decoration: const BoxDecoration(
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
@@ -540,6 +541,29 @@ class _MenuCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (item.image != null && item.image!.trim().isNotEmpty) ...[
+                    CachedNetworkImage(
+                      imageUrl: item.image!.trim(),
+                      fit: BoxFit.cover,
+                      placeholder: (context, _) => const SizedBox.shrink(),
+                      errorWidget: (context, _, __) => const SizedBox.shrink(),
+                    ),
+                    // Fade halus ke putih di tepi bawah agar menyatu dengan area teks
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.transparent,
+                            Color(0x00FFFFFF),
+                            Colors.white,
+                          ],
+                          stops: [0.0, 0.72, 1.0],
+                        ),
+                      ),
+                    ),
+                  ],
                   Positioned(
                     left: 12,
                     top: 12,

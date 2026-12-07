@@ -111,12 +111,24 @@ class DemoDay {
   final String key;
   final String name;
   final String menu;
+  final String? title;
+  final String? dayLabel;
+  final String? imageUrl;
+  final int price;
 
   const DemoDay({
     required this.key,
     required this.name,
     required this.menu,
+    this.title,
+    this.dayLabel,
+    this.imageUrl,
+    this.price = 20000,
   });
+
+  String get displayTitle => (title != null && title!.isNotEmpty) ? title! : name;
+  String get displayDayLabel =>
+      (dayLabel != null && dayLabel!.isNotEmpty) ? dayLabel! : name;
 }
 
 enum DemoPaymentMethod { qris, virtualAccount, eWallet, payLater }

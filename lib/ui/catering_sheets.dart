@@ -66,7 +66,6 @@ void showCateringInfoSheet(
               const SizedBox(height: 22),
               DemoPrimaryButton(
                 label: 'Chat Admin',
-                icon: Icons.chat_bubble_outline_rounded,
                 onPressed: () {
                   Navigator.pop(sheetContext);
                   AdminWhatsappService.open(

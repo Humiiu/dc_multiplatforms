@@ -95,13 +95,6 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                 'History',
                 style: AppTextStyles.welcome,
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Pantau riwayat pesanan dan status pembayaran',
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
               const SizedBox(height: 14),
               _HistoryFilters(
                 selected: _filter,

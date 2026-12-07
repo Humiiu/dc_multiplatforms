@@ -81,6 +81,10 @@ final orderDaysProvider = Provider<List<DemoDay>>((ref) {
       key: m.key,
       name: m.name,
       menu: m.description.isNotEmpty ? m.description : m.title,
+      title: m.title,
+      dayLabel: m.dayLabel,
+      imageUrl: m.imageUrl,
+      price: m.price,
     );
   }).toList();
 });
