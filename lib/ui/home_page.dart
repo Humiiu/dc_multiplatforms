@@ -15,6 +15,7 @@ import '../providers/order_provider.dart';
 import '../providers/user_provider.dart';
 import 'catering_sheets.dart';
 import 'demo_state.dart';
+import 'main_shell.dart';
 import 'shared_widgets.dart';
 
 class HomePage extends ConsumerStatefulWidget {
@@ -72,76 +73,494 @@ class _HomePageState extends ConsumerState<HomePage> {
     final userAsync = ref.watch(currentUserProfileProvider);
     final user = userAsync.value;
     final displayName = (user != null && user.name.isNotEmpty) ? user.name : 'Humiiu';
-    final displayClass = user != null ? user.kelas.label : 'XII IPS 2';
+    final displayClass = user != null
+        ? '${user.kelas.label} ${user.jurusan.label}'
+        : 'XII IPS 2';
     final carouselMenus = ref.watch(homeMenuItemsProvider);
     final debtAsync = ref.watch(userDebtStreamProvider);
     final debtAmount = debtAsync.value ?? 60000;
+
+    void handlePayDebt() {
+      if (debtAmount <= 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Tidak ada tagihan hutang yang perlu dibayar.'),
+          ),
+        );
+        return;
+      }
+      ref.read(demoOrderProvider.notifier).prepareDebtPayment(debtAmount);
+      context.push('/checkout');
+    }
+
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          color: AppColors.primary,
-          backgroundColor: Colors.white,
-          onRefresh: _onRefresh,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-          children: [
-            DemoTopBar(
-              showBrand: true,
-              onHelpTap: () => showCateringInfoSheet(
-                context,
-                userName: displayName,
-                userClass: displayClass,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text('WELCOME', style: AppText.overline),
-            const SizedBox(height: 4),
-            Text('$_greeting, $displayName!', style: AppText.greeting),
-            const SizedBox(height: 24),
-            _DebtCard(
-              amount: debtAmount,
-              onTap: () {
-                if (debtAmount <= 0) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Tidak ada tagihan hutang yang perlu dibayar.')),
-                  );
-                  return;
-                }
-                ref.read(demoOrderProvider.notifier).prepareDebtPayment(debtAmount);
-                context.push('/checkout');
-              },
-            ),
-            const SizedBox(height: 28),
-            _SectionHeader(
-              title: 'Weekly Menu',
-              onSeeAll: () => context.push('/order'),
-            ),
-            const SizedBox(height: 14),
-            _MenuCarousel(
-              controller: _menuController,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= kMemberDesktopBreakpoint) {
+            return _HomeDesktopLayout(
+              greeting: _greeting,
+              displayName: displayName,
+              displayClass: displayClass,
+              debtAmount: debtAmount,
               menus: carouselMenus,
-            ),
-            const SizedBox(height: 32),
-            _RequestCard(
-              onTap: () => showContactAdminSheet(
+              onPayDebt: handlePayDebt,
+              onOrderTap: () => context.go('/order'),
+              onContactAdmin: () => showContactAdminSheet(
                 context,
                 userName: displayName,
                 userClass: displayClass,
                 debtAmount: debtAmount,
               ),
+              onRefresh: _onRefresh,
+            );
+          }
+
+          return SafeArea(
+            bottom: false,
+            child: RefreshIndicator(
+              color: AppColors.primary,
+              backgroundColor: Colors.white,
+              onRefresh: _onRefresh,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                children: [
+                  DemoTopBar(
+                    showBrand: true,
+                    onHelpTap: () => showCateringInfoSheet(
+                      context,
+                      userName: displayName,
+                      userClass: displayClass,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text('WELCOME', style: AppText.overline),
+                  const SizedBox(height: 4),
+                  Text('$_greeting, $displayName!', style: AppText.greeting),
+                  const SizedBox(height: 24),
+                  _DebtCard(
+                    amount: debtAmount,
+                    onTap: handlePayDebt,
+                  ),
+                  const SizedBox(height: 28),
+                  _SectionHeader(
+                    title: 'Weekly Menu',
+                    onSeeAll: () => context.push('/order'),
+                  ),
+                  const SizedBox(height: 14),
+                  _MenuCarousel(
+                    controller: _menuController,
+                    menus: carouselMenus,
+                  ),
+                  const SizedBox(height: 32),
+                  _RequestCard(
+                    onTap: () => showContactAdminSheet(
+                      context,
+                      userName: displayName,
+                      userClass: displayClass,
+                      debtAmount: debtAmount,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  _PrimaryButton(
+                    label: 'Start Buying!',
+                    onPressed: () => context.push('/order'),
+                  ),
+                  const SizedBox(height: 24),
+                ],
+              ),
             ),
-            const SizedBox(height: 24),
-            _PrimaryButton(
-              label: 'Start Buying!',
-              onPressed: () => context.push('/order'),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _HomeDesktopLayout extends StatelessWidget {
+  final String greeting;
+  final String displayName;
+  final String displayClass;
+  final int debtAmount;
+  final List<HomeMenuItem> menus;
+  final VoidCallback onPayDebt;
+  final VoidCallback onOrderTap;
+  final VoidCallback onContactAdmin;
+  final Future<void> Function() onRefresh;
+
+  const _HomeDesktopLayout({
+    required this.greeting,
+    required this.displayName,
+    required this.displayClass,
+    required this.debtAmount,
+    required this.menus,
+    required this.onPayDebt,
+    required this.onOrderTap,
+    required this.onContactAdmin,
+    required this.onRefresh,
+  });
+
+  int get _todayWeekdayIndex {
+    final wd = DateTime.now().weekday; // 1 = Mon .. 5 = Fri
+    return (wd >= 1 && wd <= 5) ? wd - 1 : 0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final topRow = menus.take(2).toList();
+    final bottomRow = menus.skip(2).toList();
+
+    return RefreshIndicator(
+      color: AppColors.primary,
+      backgroundColor: Colors.white,
+      onRefresh: onRefresh,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 32),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1120),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Header
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '$displayName · $displayClass',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.inkVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '$greeting, $displayName',
+                            style: GoogleFonts.playfairDisplay(
+                              fontSize: 32,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primary,
+                              height: 1.18,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    AppPressScale(
+                      pressedScale: 0.97,
+                      child: Material(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(10),
+                        child: InkWell(
+                          onTap: onOrderTap,
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            height: 42,
+                            padding: const EdgeInsets.symmetric(horizontal: 22),
+                            alignment: Alignment.center,
+                            child: Text(
+                              'Pesan menu',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                // 2-column content
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Left 380px: Debt Card + Contact Admin + Rules
+                    SizedBox(
+                      width: 380,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _DebtCard(
+                            amount: debtAmount,
+                            onTap: onPayDebt,
+                          ),
+                          const SizedBox(height: 20),
+                          _RequestCard(onTap: onContactAdmin),
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(18),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceVariant,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: const Color(0xFFF0D8BE),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Aturan pemesanan',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.primaryDark,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Harga flat Rp 20.000 per box · Senin–Jumat · Cut-off order besok pukul 21:30 WIB.',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 12.5,
+                                    height: 1.45,
+                                    color: AppColors.inkVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 24),
+
+                    // Right: Weekly Menu Gallery Card
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.all(24),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFFEBD2B4)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Menu minggu ini',
+                                        style: GoogleFonts.playfairDisplay(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.ink,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'Lauk utama Senin sampai Jumat',
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 13,
+                                          color: AppColors.inkVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: onOrderTap,
+                                  child: Text(
+                                    'Pilih hari pesan →',
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 18),
+                            if (topRow.isNotEmpty)
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  for (var i = 0; i < topRow.length; i++) ...[
+                                    if (i > 0) const SizedBox(width: 16),
+                                    Expanded(
+                                      child: _DesktopMenuTile(
+                                        item: topRow[i],
+                                        isToday: i == _todayWeekdayIndex,
+                                        imageHeight: 158,
+                                        onTap: onOrderTap,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            if (bottomRow.isNotEmpty) ...[
+                              const SizedBox(height: 16),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  for (var i = 0;
+                                      i < bottomRow.length;
+                                      i++) ...[
+                                    if (i > 0) const SizedBox(width: 14),
+                                    Expanded(
+                                      child: _DesktopMenuTile(
+                                        item: bottomRow[i],
+                                        isToday: (i + 2) == _todayWeekdayIndex,
+                                        imageHeight: 124,
+                                        onTap: onOrderTap,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(height: 24),
-          ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _DesktopMenuTile extends StatelessWidget {
+  final HomeMenuItem item;
+  final bool isToday;
+  final double imageHeight;
+  final VoidCallback onTap;
+
+  const _DesktopMenuTile({
+    required this.item,
+    required this.isToday,
+    required this.imageHeight,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasImage = item.image != null && item.image!.trim().isNotEmpty;
+
+    return AppPressScale(
+      pressedScale: 0.985,
+      child: Material(
+        color: isToday ? AppColors.selectedPinkAlt : AppColors.chipBackground,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: isToday ? AppColors.primary : Colors.transparent,
+                width: 1.2,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: imageHeight,
+                    child: hasImage
+                        ? CachedNetworkImage(
+                            imageUrl: item.image!,
+                            fit: BoxFit.cover,
+                            placeholder: (_, __) => Container(
+                              color: AppColors.peach,
+                            ),
+                            errorWidget: (_, __, ___) => Container(
+                              color: AppColors.peach,
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.restaurant_rounded,
+                                color: AppColors.primaryDark,
+                                size: 28,
+                              ),
+                            ),
+                          )
+                        : Container(
+                            color: AppColors.peach,
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.restaurant_rounded,
+                              color: AppColors.primaryDark,
+                              size: 28,
+                            ),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isToday ? '${item.dayLabel} · Hari ini' : item.dayLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          fontWeight:
+                              isToday ? FontWeight.w600 : FontWeight.w500,
+                          color: isToday
+                              ? AppColors.primary
+                              : AppColors.primaryDark,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      if (item.subtitle.trim().isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          item.subtitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12,
+                            color: AppColors.inkVariant,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

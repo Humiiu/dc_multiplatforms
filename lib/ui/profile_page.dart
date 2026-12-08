@@ -10,6 +10,7 @@ import '../models/user.dart';
 import '../providers/user_provider.dart';
 import '../services/auth_service.dart';
 import 'catering_sheets.dart';
+import 'main_shell.dart';
 import 'shared_widgets.dart';
 
 class ProfilePage extends ConsumerWidget {
@@ -28,6 +29,9 @@ class ProfilePage extends ConsumerWidget {
     final displayClassMajor = '$kelasLabel · $jurusanLabel';
     final displayPhone = (user != null && user.phone.isNotEmpty) ? user.phone : '0899-XXXX-XXXX';
 
+    final isDesktop =
+        MediaQuery.sizeOf(context).width >= kMemberDesktopBreakpoint;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -38,17 +42,29 @@ class ProfilePage extends ConsumerWidget {
             ref.invalidate(currentUserProfileProvider);
             await Future.delayed(const Duration(milliseconds: 600));
           },
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-            children: [
-              // ==================== TOP BAR KONSISTEN ====================
-              const DemoTopBar(),
-              const SizedBox(height: 8),
-
-              Text(
-                'Profile',
-                style: AppTextStyles.welcome,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: isDesktop ? 820 : double.infinity,
               ),
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  isDesktop ? 32 : 20,
+                  isDesktop ? 28 : 8,
+                  isDesktop ? 32 : 20,
+                  32,
+                ),
+                children: [
+                  if (!isDesktop) ...[
+                    // ==================== TOP BAR KONSISTEN ====================
+                    const DemoTopBar(),
+                    const SizedBox(height: 8),
+                  ],
+
+                  Text(
+                    'Profile',
+                    style: AppTextStyles.welcome,
+                  ),
               const SizedBox(height: 16),
 
               // ==================== KARTU PROFIL SISWA ====================
@@ -146,8 +162,10 @@ class ProfilePage extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-            ],
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
           ),
         ),
       ),

@@ -1,11 +1,19 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
+
 import '../core/motion.dart';
 import '../core/theme.dart';
+import '../providers/admin_provider.dart';
+import '../providers/user_provider.dart';
 
-class MainShell extends StatelessWidget {
+/// Breakpoint responsif untuk berpindah dari bottom nav mobile ke top nav desktop.
+const double kMemberDesktopBreakpoint = 900;
+
+class MainShell extends ConsumerWidget {
   final Widget child;
 
   const MainShell({super.key, required this.child});
@@ -23,8 +31,41 @@ class MainShell extends StatelessWidget {
     context.go(destinations[index]);
   }
 
+  String _initials(String? name) {
+    final clean = (name ?? '').trim();
+    if (clean.isEmpty) return 'DC';
+    final parts = clean.split(RegExp(r'\s+'));
+    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+    return '${parts.first[0]}${parts[1][0]}'.toUpperCase();
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final width = MediaQuery.sizeOf(context).width;
+    final isDesktop = width >= kMemberDesktopBreakpoint;
+    final selectedIndex = _index(context);
+
+    if (isDesktop) {
+      final profile = ref.watch(currentUserProfileProvider).asData?.value;
+      final isAdmin = ref.watch(isAdminProvider);
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: Column(
+          children: [
+            _DesktopTopNav(
+              selectedIndex: selectedIndex,
+              initials: _initials(profile?.name),
+              isAdmin: isAdmin,
+              onSelect: (index) => _navigate(context, index),
+              onAdminTap: () => context.go('/admin/overview'),
+              onProfileTap: () => _navigate(context, 3),
+            ),
+            Expanded(child: child),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: child,
@@ -57,28 +98,28 @@ class MainShell extends StatelessWidget {
                       children: [
                         _NavItem(
                           label: 'Home',
-                          selected: _index(context) == 0,
-                          icon: _index(context) == 0
+                          selected: selectedIndex == 0,
+                          icon: selectedIndex == 0
                               ? Icons.home
                               : Icons.home_outlined,
                           onTap: () => _navigate(context, 0),
                         ),
                         _NavItem(
                           label: 'Order',
-                          selected: _index(context) == 1,
+                          selected: selectedIndex == 1,
                           icon: Icons.restaurant_menu,
                           onTap: () => _navigate(context, 1),
                         ),
                         _NavItem(
                           label: 'History',
-                          selected: _index(context) == 2,
+                          selected: selectedIndex == 2,
                           icon: Icons.history,
                           onTap: () => _navigate(context, 2),
                         ),
                         _NavItem(
                           label: 'Profile',
-                          selected: _index(context) == 3,
-                          icon: _index(context) == 3
+                          selected: selectedIndex == 3,
+                          icon: selectedIndex == 3
                               ? Icons.person
                               : Icons.person_outline,
                           onTap: () => _navigate(context, 3),
@@ -89,6 +130,184 @@ class MainShell extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DesktopTopNav extends StatelessWidget {
+  final int selectedIndex;
+  final String initials;
+  final bool isAdmin;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onAdminTap;
+  final VoidCallback onProfileTap;
+
+  const _DesktopTopNav({
+    required this.selectedIndex,
+    required this.initials,
+    required this.isAdmin,
+    required this.onSelect,
+    required this.onAdminTap,
+    required this.onProfileTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const items = ['Home', 'Order', 'History', 'Profile'];
+
+    return Container(
+      height: 64,
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: AppColors.surfaceVariant,
+        border: Border(
+          bottom: BorderSide(color: Color(0xFFF0D8BE), width: 1),
+        ),
+      ),
+      alignment: Alignment.center,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1200),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Row(
+            children: [
+              // Brand wordmark
+              InkWell(
+                onTap: () => onSelect(0),
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                  child: Text(
+                    'Dian Catering',
+                    style: GoogleFonts.playfairDisplay(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              ),
+              const Spacer(),
+
+              // Center navigation links
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < items.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    AppPressScale(
+                      pressedScale: 0.96,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => onSelect(i),
+                          borderRadius: BorderRadius.circular(8),
+                          child: AnimatedContainer(
+                            duration: AppMotion.fast,
+                            curve: AppMotion.easeOut,
+                            height: 34,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: selectedIndex == i
+                                  ? AppColors.primary
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              items[i],
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 14,
+                                fontWeight: selectedIndex == i
+                                    ? FontWeight.w500
+                                    : FontWeight.w400,
+                                color: selectedIndex == i
+                                    ? Colors.white
+                                    : AppColors.inkVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const Spacer(),
+
+              // Right utility: Back to Admin (only for admins) + Avatar
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (isAdmin) ...[
+                    AppPressScale(
+                      pressedScale: 0.96,
+                      child: Material(
+                        color: AppColors.chipBackground,
+                        borderRadius: BorderRadius.circular(8),
+                        child: InkWell(
+                          onTap: onAdminTap,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            height: 34,
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            alignment: Alignment.center,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.arrow_back_rounded,
+                                  size: 14,
+                                  color: AppColors.primaryDark,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Web Admin',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.primaryDark,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  AppPressScale(
+                    pressedScale: 0.95,
+                    child: Material(
+                      color: AppColors.peach,
+                      borderRadius: BorderRadius.circular(8),
+                      child: InkWell(
+                        onTap: onProfileTap,
+                        borderRadius: BorderRadius.circular(8),
+                        child: SizedBox(
+                          width: 34,
+                          height: 34,
+                          child: Center(
+                            child: Text(
+                              initials,
+                              style: GoogleFonts.playfairDisplay(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primaryDark,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),

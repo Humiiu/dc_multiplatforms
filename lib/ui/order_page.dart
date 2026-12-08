@@ -12,6 +12,7 @@ import '../providers/order_provider.dart';
 import '../providers/user_provider.dart';
 import '../services/admin_whatsapp_service.dart';
 import 'demo_state.dart';
+import 'main_shell.dart';
 import 'shared_widgets.dart';
 
 // Unslop tokens for OrderPage (4px grid, Dian Catering warm peach + maroon brand ramp)
@@ -40,116 +41,245 @@ class OrderPage extends ConsumerWidget {
         .where((day) => order.selectedDays.contains(day.key))
         .map((day) => day.name)
         .toList();
+    final orderTotal = order.selectedDays.length * 20000;
+
+    void handleConfirm() {
+      ref.read(demoOrderProvider.notifier).clearDebtPayment();
+      if (order.paymentMethod == DemoPaymentMethod.payLater) {
+        _showPayLaterConfirmSheet(
+          context,
+          ref,
+          selectedDaysSummary: selectedNames.join(', '),
+          total: orderTotal,
+        );
+      } else {
+        context.push('/checkout');
+      }
+    }
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Expanded(
-              child: RefreshIndicator(
-                color: AppColors.primary,
-                backgroundColor: Colors.white,
-                onRefresh: () async {
-                  ref.invalidate(weeklyMenuProvider);
-                  await Future.delayed(const Duration(milliseconds: 500));
-                },
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                  children: [
-                    const DemoTopBar(),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Your Order',
-                      style: AppTextStyles.welcome,
-                    ),
-                    const SizedBox(height: 24),
-
-                    // ==================== 1. SELECT DAYS ====================
-                    _SectionHeading(
-                      step: '1',
-                      title: 'Select Days',
-                      meta: order.selectedDays.isEmpty
-                          ? 'Rp 20.000 / box'
-                          : '${order.selectedDays.length} dari ${days.length} hari',
-                    ),
-                    const SizedBox(height: 12),
-                    ...days.map(
-                      (day) => _DayMenuCard(
-                        day: day,
-                        selected: order.selectedDays.contains(day.key),
-                        onTap: () => ref
-                            .read(demoOrderProvider.notifier)
-                            .toggleDay(day.key),
-                        onPhotoTap: () => _showMenuPreviewSheet(
-                          context,
-                          day: day,
-                          selected: order.selectedDays.contains(day.key),
-                          onToggle: () => ref
-                              .read(demoOrderProvider.notifier)
-                              .toggleDay(day.key),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= kMemberDesktopBreakpoint) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 32),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1120),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Your Order',
+                        style: GoogleFonts.playfairDisplay(
+                          fontSize: 32,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primary,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // ==================== 2. PAYMENT METHOD ====================
-                    const _SectionHeading(
-                      step: '2',
-                      title: 'Payment Method',
-                    ),
-                    const SizedBox(height: 12),
-                    _PaymentChoice(
-                      selected:
-                          order.paymentMethod != DemoPaymentMethod.payLater,
-                      title: 'Pay Now',
-                      subtitle: 'QRIS, Virtual Account, atau e-Wallet',
-                      icon: Icons.account_balance_wallet_outlined,
-                      onTap: () => ref
-                          .read(demoOrderProvider.notifier)
-                          .selectPayment(DemoPaymentMethod.qris),
-                    ),
-                    _PaymentChoice(
-                      selected:
-                          order.paymentMethod == DemoPaymentMethod.payLater,
-                      title: 'Pay Later',
-                      subtitle: 'Bayar akhir minggu, maks Rp 100.000',
-                      icon: Icons.schedule_outlined,
-                      onTap: () => ref
-                          .read(demoOrderProvider.notifier)
-                          .selectPayment(DemoPaymentMethod.payLater),
-                    ),
-                  ],
+                      const SizedBox(height: 22),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _SectionHeading(
+                                  step: '1',
+                                  title: 'Select Days',
+                                  meta: order.selectedDays.isEmpty
+                                      ? 'Rp 20.000 / box'
+                                      : '${order.selectedDays.length} dari ${days.length} hari',
+                                ),
+                                const SizedBox(height: 12),
+                                ...days.map(
+                                  (day) => _DayMenuCard(
+                                    day: day,
+                                    selected:
+                                        order.selectedDays.contains(day.key),
+                                    onTap: () => ref
+                                        .read(demoOrderProvider.notifier)
+                                        .toggleDay(day.key),
+                                    onPhotoTap: () => _showMenuPreviewSheet(
+                                      context,
+                                      day: day,
+                                      selected:
+                                          order.selectedDays.contains(day.key),
+                                      onToggle: () => ref
+                                          .read(demoOrderProvider.notifier)
+                                          .toggleDay(day.key),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 24),
+                                const _SectionHeading(
+                                  step: '2',
+                                  title: 'Payment Method',
+                                ),
+                                const SizedBox(height: 12),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: _PaymentChoice(
+                                        selected: order.paymentMethod !=
+                                            DemoPaymentMethod.payLater,
+                                        title: 'Pay Now',
+                                        subtitle: 'QRIS, VA, e-Wallet',
+                                        icon: Icons
+                                            .account_balance_wallet_outlined,
+                                        onTap: () => ref
+                                            .read(demoOrderProvider.notifier)
+                                            .selectPayment(
+                                                DemoPaymentMethod.qris),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: _PaymentChoice(
+                                        selected: order.paymentMethod ==
+                                            DemoPaymentMethod.payLater,
+                                        title: 'Pay Later',
+                                        subtitle:
+                                            'Bayar akhir minggu · maks 100rb',
+                                        icon: Icons.schedule_outlined,
+                                        onTap: () => ref
+                                            .read(demoOrderProvider.notifier)
+                                            .selectPayment(
+                                                DemoPaymentMethod.payLater),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 28),
+                          SizedBox(
+                            width: 380,
+                            child: _DesktopOrderSummaryCard(
+                              selectedCount: order.selectedDays.length,
+                              selectedDaysSummary: selectedNames.isEmpty
+                                  ? 'Belum dipilih'
+                                  : selectedNames.join(', '),
+                              paymentLabel:
+                                  order.paymentMethod ==
+                                          DemoPaymentMethod.payLater
+                                      ? 'Pay Later'
+                                      : 'Pay Now',
+                              total: orderTotal,
+                              onConfirm: order.selectedDays.isEmpty
+                                  ? null
+                                  : handleConfirm,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
+            );
+          }
 
-            // ==================== STICKY CHECKOUT BAR ====================
-            _OrderStickyBar(
-              selectedCount: order.selectedDays.length,
-              selectedDaysSummary: selectedNames.join(', '),
-              total: order.selectedDays.length * 20000,
-              buttonLabel: 'Confirm Order',
-              onConfirm: order.selectedDays.isEmpty
-                  ? null
-                  : () {
-                      ref.read(demoOrderProvider.notifier).clearDebtPayment();
-                      if (order.paymentMethod == DemoPaymentMethod.payLater) {
-                        _showPayLaterConfirmSheet(
-                          context,
-                          ref,
-                          selectedDaysSummary: selectedNames.join(', '),
-                          total: order.selectedDays.length * 20000,
-                        );
-                      } else {
-                        context.push('/checkout');
-                      }
+          return SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Expanded(
+                  child: RefreshIndicator(
+                    color: AppColors.primary,
+                    backgroundColor: Colors.white,
+                    onRefresh: () async {
+                      ref.invalidate(weeklyMenuProvider);
+                      await Future.delayed(const Duration(milliseconds: 500));
                     },
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                      children: [
+                        const DemoTopBar(),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Your Order',
+                          style: AppTextStyles.welcome,
+                        ),
+                        const SizedBox(height: 24),
+
+                        // ==================== 1. SELECT DAYS ====================
+                        _SectionHeading(
+                          step: '1',
+                          title: 'Select Days',
+                          meta: order.selectedDays.isEmpty
+                              ? 'Rp 20.000 / box'
+                              : '${order.selectedDays.length} dari ${days.length} hari',
+                        ),
+                        const SizedBox(height: 12),
+                        ...days.map(
+                          (day) => _DayMenuCard(
+                            day: day,
+                            selected: order.selectedDays.contains(day.key),
+                            onTap: () => ref
+                                .read(demoOrderProvider.notifier)
+                                .toggleDay(day.key),
+                            onPhotoTap: () => _showMenuPreviewSheet(
+                              context,
+                              day: day,
+                              selected: order.selectedDays.contains(day.key),
+                              onToggle: () => ref
+                                  .read(demoOrderProvider.notifier)
+                                  .toggleDay(day.key),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+
+                        // ==================== 2. PAYMENT METHOD ====================
+                        const _SectionHeading(
+                          step: '2',
+                          title: 'Payment Method',
+                        ),
+                        const SizedBox(height: 12),
+                        _PaymentChoice(
+                          selected:
+                              order.paymentMethod != DemoPaymentMethod.payLater,
+                          title: 'Pay Now',
+                          subtitle: 'QRIS, Virtual Account, atau e-Wallet',
+                          icon: Icons.account_balance_wallet_outlined,
+                          onTap: () => ref
+                              .read(demoOrderProvider.notifier)
+                              .selectPayment(DemoPaymentMethod.qris),
+                        ),
+                        _PaymentChoice(
+                          selected:
+                              order.paymentMethod == DemoPaymentMethod.payLater,
+                          title: 'Pay Later',
+                          subtitle: 'Bayar akhir minggu, maks Rp 100.000',
+                          icon: Icons.schedule_outlined,
+                          onTap: () => ref
+                              .read(demoOrderProvider.notifier)
+                              .selectPayment(DemoPaymentMethod.payLater),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // ==================== STICKY CHECKOUT BAR ====================
+                _OrderStickyBar(
+                  selectedCount: order.selectedDays.length,
+                  selectedDaysSummary: selectedNames.join(', '),
+                  total: orderTotal,
+                  buttonLabel: 'Confirm Order',
+                  onConfirm:
+                      order.selectedDays.isEmpty ? null : handleConfirm,
+                ),
+              ],
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -1020,6 +1150,172 @@ class _OrderConfirmButtonState extends State<_OrderConfirmButton> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _DesktopOrderSummaryCard extends StatelessWidget {
+  final int selectedCount;
+  final String selectedDaysSummary;
+  final String paymentLabel;
+  final int total;
+  final VoidCallback? onConfirm;
+
+  const _DesktopOrderSummaryCard({
+    required this.selectedCount,
+    required this.selectedDaysSummary,
+    required this.paymentLabel,
+    required this.total,
+    required this.onConfirm,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFEBD2B4)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceVariant,
+              border: Border(
+                bottom: BorderSide(color: Color(0xFFF0D8BE)),
+              ),
+            ),
+            child: Text(
+              'Ringkasan pesanan',
+              style: GoogleFonts.playfairDisplay(
+                fontSize: 22,
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _DesktopSummaryRow(
+                  label: 'Hari dipilih ($selectedCount)',
+                  value: selectedDaysSummary,
+                ),
+                const SizedBox(height: 10),
+                const _DesktopSummaryRow(
+                  label: 'Harga per box',
+                  value: 'Rp 20.000',
+                ),
+                const SizedBox(height: 10),
+                _DesktopSummaryRow(
+                  label: 'Metode bayar',
+                  value: paymentLabel,
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Divider(color: Color(0xFFF0D8BE), height: 1),
+                ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      'Total',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.inkVariant,
+                      ),
+                    ),
+                    const Spacer(),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 160),
+                      switchInCurve: _kEaseOut,
+                      switchOutCurve: _kEaseOut,
+                      child: Text(
+                        demoRupiah(total),
+                        key: ValueKey(total),
+                        style: GoogleFonts.playfairDisplay(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                _OrderConfirmButton(
+                  label: 'Confirm Order',
+                  onPressed: onConfirm,
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.chipBackground,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'Cut-off 21:30 WIB untuk pesanan hari berikutnya.',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      color: AppColors.inkVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DesktopSummaryRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _DesktopSummaryRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 13,
+            color: AppColors.inkVariant,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.ink,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

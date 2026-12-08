@@ -8,6 +8,7 @@ import '../providers/order_provider.dart';
 import '../providers/user_provider.dart';
 import '../services/admin_whatsapp_service.dart';
 import 'demo_state.dart';
+import 'main_shell.dart';
 import 'shared_widgets.dart';
 
 class CheckoutPage extends ConsumerStatefulWidget {
@@ -23,10 +24,18 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   @override
   Widget build(BuildContext context) {
     final order = ref.watch(demoOrderProvider);
+    final isDesktop =
+        MediaQuery.sizeOf(context).width >= kMemberDesktopBreakpoint;
+
     return Scaffold(
       body: SafeArea(
-        child: Column(
-          children: [
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: isDesktop ? 640 : double.infinity,
+            ),
+            child: Column(
+              children: [
             const DemoTopBar(title: 'Checkout', showBack: true),
             Expanded(
               child: ListView(
@@ -215,6 +224,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
               ),
             ),
           ],
+        ),
+          ),
         ),
       ),
     );

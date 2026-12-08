@@ -10,6 +10,7 @@ import '../providers/order_provider.dart';
 import '../providers/user_provider.dart';
 import '../services/auth_service.dart';
 import 'demo_state.dart';
+import 'main_shell.dart';
 import 'shared_widgets.dart';
 
 class HistoryPage extends ConsumerStatefulWidget {
@@ -75,6 +76,8 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
             (_filter == 2 && !order.isPaid))
         .toList();
 
+    final isDesktop = MediaQuery.sizeOf(context).width >= kMemberDesktopBreakpoint;
+
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -86,15 +89,27 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
             ref.invalidate(userDebtStreamProvider);
             await Future.delayed(const Duration(milliseconds: 600));
           },
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            children: [
-              const DemoTopBar(),
-              const SizedBox(height: 8),
-              Text(
-                'History',
-                style: AppTextStyles.welcome,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: isDesktop ? 820 : double.infinity,
               ),
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  isDesktop ? 32 : 20,
+                  isDesktop ? 28 : 8,
+                  isDesktop ? 32 : 20,
+                  24,
+                ),
+                children: [
+                  if (!isDesktop) ...[
+                    const DemoTopBar(),
+                    const SizedBox(height: 8),
+                  ],
+                  Text(
+                    'History',
+                    style: AppTextStyles.welcome,
+                  ),
               const SizedBox(height: 14),
               _HistoryFilters(
                 selected: _filter,
@@ -147,13 +162,15 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                       ),
               ),
               const SizedBox(height: 12),
-              if (isDemo)
-                Text(
-                  'Data riwayat ini hanya contoh untuk tampilan demo.',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.caption,
-                ),
-            ],
+                  if (isDemo)
+                    Text(
+                      'Data riwayat ini hanya contoh untuk tampilan demo.',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.caption,
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

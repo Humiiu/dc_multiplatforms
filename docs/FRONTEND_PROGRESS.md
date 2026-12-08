@@ -676,3 +676,17 @@ Verifikasi:
 - `flutter analyze` — 0 issues.
 - `flutter test` — 63 test lulus.
 - `flutter build web` — sukses.
+
+## 34. Tahap 2 Web — Web Member Responsif (Mobile PWA & Desktop 2 Kolom) (09 Des 2026)
+
+Task: Membuat halaman member otomatis adaptif pada layar lebar (`≥ 900px`) mengikuti desain OpenPencil sambil mempertahankan 100% tampilan mobile (`< 900px`) saat dibuka dari HP/mobile browser.
+
+Perubahan:
+- `lib/ui/main_shell.dart`: Menambahkan `_DesktopTopNav` warm cream `#FFF2E0` (wordmark `Dian Catering`, 4 tab navigasi aktif maroon `#9E003A`, tombol kembali `← Web Admin` khusus akun admin, dan avatar inisial) untuk layar `≥ 900px`, sementara `< 900px` tetap memakai bottom navigation 64dp.
+- `lib/ui/home_page.dart`: Menambahkan `_HomeDesktopLayout` (`maxWidth: 1120`, kiri 380px: `_DebtCard`, `_RequestCard`, aturan pemesanan; kanan: galeri 5 hari `Menu minggu ini` dengan foto `CachedNetworkImage` dan sorotan hari ini `#FAECEA`).
+- `lib/ui/order_page.dart`: Menambahkan layout 2 kolom desktop (`maxWidth: 1120`, kiri: `Select Days` + `Payment Method` berdampingan; kanan: `_DesktopOrderSummaryCard` dengan header `#FFF2E0`, total tabular, tombol `Confirm Order`, dan info cut-off 21:30 WIB).
+- `lib/ui/history_page.dart`, `lib/ui/profile_page.dart`, `lib/ui/checkout_page.dart`: Memusatkan konten pada layar lebar (`maxWidth: 820` / `640`) dan menyembunyikan `DemoTopBar` duplikat saat desktop Top Nav aktif.
+
+Verifikasi:
+- `flutter analyze` — 0 issues.
+- `flutter test` — 63 test lulus.
