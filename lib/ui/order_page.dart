@@ -6,7 +6,11 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../core/motion.dart';
 import '../core/theme.dart';
+import '../models/user.dart';
 import '../providers/menu_provider.dart';
+import '../providers/order_provider.dart';
+import '../providers/user_provider.dart';
+import '../services/admin_whatsapp_service.dart';
 import 'demo_state.dart';
 import 'shared_widgets.dart';
 
@@ -98,7 +102,8 @@ class OrderPage extends ConsumerWidget {
                     ),
                     const SizedBox(height: 12),
                     _PaymentChoice(
-                      selected: order.paymentMethod == DemoPaymentMethod.qris,
+                      selected:
+                          order.paymentMethod != DemoPaymentMethod.payLater,
                       title: 'Pay Now',
                       subtitle: 'QRIS, Virtual Account, atau e-Wallet',
                       icon: Icons.account_balance_wallet_outlined,
@@ -126,13 +131,202 @@ class OrderPage extends ConsumerWidget {
               selectedCount: order.selectedDays.length,
               selectedDaysSummary: selectedNames.join(', '),
               total: order.total,
+              buttonLabel: order.paymentMethod == DemoPaymentMethod.payLater
+                  ? 'Ajukan Pay Later'
+                  : 'Confirm Order',
               onConfirm: order.selectedDays.isEmpty
                   ? null
-                  : () => context.push('/checkout'),
+                  : () {
+                      if (order.paymentMethod == DemoPaymentMethod.payLater) {
+                        _showPayLaterConfirmSheet(
+                          context,
+                          ref,
+                          selectedDaysSummary: selectedNames.join(', '),
+                          total: order.total,
+                        );
+                      } else {
+                        context.push('/checkout');
+                      }
+                    },
             ),
           ],
         ),
       ),
+    );
+  }
+
+  void _showPayLaterConfirmSheet(
+    BuildContext context,
+    WidgetRef ref, {
+    required String selectedDaysSummary,
+    required int total,
+  }) {
+    bool isSubmitting = false;
+    String? errorMessage;
+
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: AppColors.background,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD8C6BA),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Konfirmasi Pay Later',
+                      style: GoogleFonts.playfairDisplay(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    _PayLaterSummaryRow(
+                      label: 'Hari pesanan',
+                      value: selectedDaysSummary,
+                    ),
+                    const Divider(height: 1, color: _kHairline),
+                    _PayLaterSummaryRow(
+                      label: 'Total tagihan',
+                      value: demoRupiah(total),
+                      valueColor: AppColors.primary,
+                      isBoldValue: true,
+                    ),
+                    const Divider(height: 1, color: _kHairline),
+                    const _PayLaterSummaryRow(
+                      label: 'Status awal',
+                      value: 'Menunggu ACC Admin',
+                    ),
+                    const SizedBox(height: 12),
+
+                    Text(
+                      'Pesanan Pay Later akan dicatat sebagai pending (plafon maks Rp 100.000). Lanjutkan konfirmasi lewat WhatsApp Admin agar pesanan diproses.',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.inkVariant,
+                        height: 1.45,
+                      ),
+                    ),
+
+                    if (errorMessage != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.dangerSoft,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          errorMessage!,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.error,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+
+                    _OrderConfirmButton(
+                      label: 'Ajukan & Chat Admin',
+                      isLoading: isSubmitting,
+                      onPressed: isSubmitting
+                          ? null
+                          : () async {
+                              setSheetState(() {
+                                isSubmitting = true;
+                                errorMessage = null;
+                              });
+                              try {
+                                await ref
+                                    .read(orderServiceProvider)
+                                    .submitCurrentOrder();
+
+                                final profile = ref
+                                    .read(currentUserProfileProvider)
+                                    .value;
+                                if (ctx.mounted) {
+                                  Navigator.pop(sheetCtx);
+                                }
+
+                                await AdminWhatsappService.open(
+                                  purpose: AdminWhatsappPurpose.debtPayment,
+                                  name: profile?.name ?? 'Siswa',
+                                  kelas: profile?.kelas.label ?? 'Siswa',
+                                  total: total,
+                                  details: 'Hari: $selectedDaysSummary',
+                                );
+
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Pesanan Pay Later dicatat. Menunggu ACC Admin.',
+                                      ),
+                                    ),
+                                  );
+                                  context.go('/history');
+                                }
+                              } catch (e) {
+                                if (ctx.mounted) {
+                                  setSheetState(() {
+                                    isSubmitting = false;
+                                    errorMessage = e
+                                        .toString()
+                                        .replaceAll('Exception: ', '');
+                                  });
+                                }
+                              }
+                            },
+                    ),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: TextButton(
+                        onPressed:
+                            isSubmitting ? null : () => Navigator.pop(sheetCtx),
+                        child: Text(
+                          'Batal',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.inkVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -618,12 +812,14 @@ class _OrderStickyBar extends StatelessWidget {
   final int selectedCount;
   final String selectedDaysSummary;
   final int total;
+  final String buttonLabel;
   final VoidCallback? onConfirm;
 
   const _OrderStickyBar({
     required this.selectedCount,
     required this.selectedDaysSummary,
     required this.total,
+    required this.buttonLabel,
     required this.onConfirm,
   });
 
@@ -694,8 +890,55 @@ class _OrderStickyBar extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _OrderConfirmButton(
-            label: 'Confirm Order',
+            label: buttonLabel,
             onPressed: onConfirm,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PayLaterSummaryRow extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color? valueColor;
+  final bool isBoldValue;
+
+  const _PayLaterSummaryRow({
+    required this.label,
+    required this.value,
+    this.valueColor,
+    this.isBoldValue = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w400,
+              color: AppColors.inkVariant,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 14,
+                fontWeight: isBoldValue ? FontWeight.w600 : FontWeight.w500,
+                color: valueColor ?? AppColors.ink,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
           ),
         ],
       ),
@@ -706,10 +949,12 @@ class _OrderStickyBar extends StatelessWidget {
 class _OrderConfirmButton extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
+  final bool isLoading;
 
   const _OrderConfirmButton({
     required this.label,
     required this.onPressed,
+    this.isLoading = false,
   });
 
   @override
@@ -721,7 +966,7 @@ class _OrderConfirmButtonState extends State<_OrderConfirmButton> {
 
   @override
   Widget build(BuildContext context) {
-    final enabled = widget.onPressed != null;
+    final enabled = widget.onPressed != null && !widget.isLoading;
 
     return AnimatedScale(
       scale: _pressed && enabled ? 0.98 : 1.0,
@@ -749,20 +994,29 @@ class _OrderConfirmButtonState extends State<_OrderConfirmButton> {
           color: Colors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
-            onTap: widget.onPressed,
+            onTap: enabled ? widget.onPressed : null,
             onHighlightChanged: (v) {
               if (_pressed != v) setState(() => _pressed = v);
             },
             child: Center(
-              child: Text(
-                widget.label,
-                style: GoogleFonts.plusJakartaSans(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.2,
-                ),
-              ),
+              child: widget.isLoading
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2.2,
+                      ),
+                    )
+                  : Text(
+                      widget.label,
+                      style: GoogleFonts.plusJakartaSans(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
             ),
           ),
         ),
