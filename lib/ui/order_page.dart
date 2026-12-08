@@ -130,19 +130,18 @@ class OrderPage extends ConsumerWidget {
             _OrderStickyBar(
               selectedCount: order.selectedDays.length,
               selectedDaysSummary: selectedNames.join(', '),
-              total: order.total,
-              buttonLabel: order.paymentMethod == DemoPaymentMethod.payLater
-                  ? 'Ajukan Pay Later'
-                  : 'Confirm Order',
+              total: order.selectedDays.length * 20000,
+              buttonLabel: 'Confirm Order',
               onConfirm: order.selectedDays.isEmpty
                   ? null
                   : () {
+                      ref.read(demoOrderProvider.notifier).clearDebtPayment();
                       if (order.paymentMethod == DemoPaymentMethod.payLater) {
                         _showPayLaterConfirmSheet(
                           context,
                           ref,
                           selectedDaysSummary: selectedNames.join(', '),
-                          total: order.total,
+                          total: order.selectedDays.length * 20000,
                         );
                       } else {
                         context.push('/checkout');

@@ -27,13 +27,26 @@ class DemoOrderNotifier extends Notifier<DemoOrderState> {
     state = state.copyWith(paymentMethod: method);
   }
 
-  void prepareDebtPayment(int amount, {String? targetWeek}) {
+  void prepareDebtPayment(
+    int amount, {
+    String? targetWeek,
+    String? targetOrderId,
+  }) {
     state = state.copyWith(
       debtPaymentTotal: amount,
       debtTargetWeek: targetWeek,
-      // A debt without an explicit target must not keep a stale week.
-      clearDebtTarget: targetWeek == null,
+      debtTargetOrderId: targetOrderId,
+      // A debt without an explicit target must not keep a stale week/orderId.
+      clearDebtTarget: targetWeek == null && targetOrderId == null,
+      paymentMethod: state.paymentMethod == DemoPaymentMethod.payLater
+          ? DemoPaymentMethod.qris
+          : state.paymentMethod,
     );
+  }
+
+  void clearDebtPayment() {
+    if (!state.payingExistingDebt) return;
+    state = state.copyWith(clearDebt: true, clearDebtTarget: true);
   }
 
   void addDemoOrder() {
@@ -45,6 +58,7 @@ class DemoOrderNotifier extends Notifier<DemoOrderState> {
         if (index >= 0) {
           final order = orders[index];
           orders[index] = DemoHistoryOrder(
+            id: order.id,
             week: order.week,
             date: order.date,
             days: order.days,
@@ -134,6 +148,7 @@ class DemoDay {
 enum DemoPaymentMethod { qris, virtualAccount, eWallet, payLater }
 
 class DemoHistoryOrder {
+  final String? id;
   final String week;
   final String date;
   final List<String> days;
@@ -142,6 +157,7 @@ class DemoHistoryOrder {
   final bool isPaid;
 
   const DemoHistoryOrder({
+    this.id,
     required this.week,
     required this.date,
     required this.days,
@@ -157,6 +173,7 @@ class DemoOrderState {
   final DemoPaymentMethod _paymentMethod;
   final int? _debtPaymentTotal;
   final String? _debtTargetWeek;
+  final String? _debtTargetOrderId;
   final List<DemoHistoryOrder> _orders;
 
   DemoOrderState({
@@ -164,11 +181,13 @@ class DemoOrderState {
     DemoPaymentMethod? paymentMethod,
     int? debtPaymentTotal,
     String? debtTargetWeek,
+    String? debtTargetOrderId,
     List<DemoHistoryOrder>? orders,
   })  : _selectedDays = Set<String>.from(selectedDays ?? {'senin', 'selasa'}),
         _paymentMethod = paymentMethod ?? DemoPaymentMethod.payLater,
         _debtPaymentTotal = debtPaymentTotal,
         _debtTargetWeek = debtTargetWeek,
+        _debtTargetOrderId = debtTargetOrderId,
         _orders = List<DemoHistoryOrder>.from(orders ?? const [
           DemoHistoryOrder(
             week: 'Oktober, Minggu 1',
@@ -199,6 +218,7 @@ class DemoOrderState {
   Set<String> get selectedDays => Set.unmodifiable(_selectedDays);
   DemoPaymentMethod get paymentMethod => _paymentMethod;
   String? get debtTargetWeek => _debtTargetWeek;
+  String? get debtTargetOrderId => _debtTargetOrderId;
   List<DemoHistoryOrder> get orders => List.unmodifiable(_orders);
 
   int get total => _debtPaymentTotal ?? _selectedDays.length * 20000;
@@ -213,6 +233,7 @@ class DemoOrderState {
     int? debtPaymentTotal,
     bool clearDebt = false,
     String? debtTargetWeek,
+    String? debtTargetOrderId,
     bool clearDebtTarget = false,
     List<DemoHistoryOrder>? orders,
   }) {
@@ -221,6 +242,8 @@ class DemoOrderState {
       paymentMethod: paymentMethod ?? _paymentMethod,
       debtPaymentTotal: clearDebt ? null : (debtPaymentTotal ?? _debtPaymentTotal),
       debtTargetWeek: clearDebtTarget ? null : (debtTargetWeek ?? _debtTargetWeek),
+      debtTargetOrderId:
+          clearDebtTarget ? null : (debtTargetOrderId ?? _debtTargetOrderId),
       orders: orders ?? _orders,
     );
   }

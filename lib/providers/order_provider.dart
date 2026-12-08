@@ -46,8 +46,13 @@ class OrderService {
     // 1. Tangani pelunasan hutang (Debt Payment)
     if (orderState.payingExistingDebt) {
       final amount = orderState.total;
+      final targetOrderId = orderState.debtTargetOrderId;
       if (uid.isNotEmpty) {
-        await _db.payDebt(uid, amount);
+        if (targetOrderId != null && targetOrderId.isNotEmpty) {
+          await _db.markPaid(targetOrderId);
+        } else {
+          await _db.payDebt(uid, amount);
+        }
       }
       ref.read(demoOrderProvider.notifier).addDemoOrder();
       return 'debt_paid';

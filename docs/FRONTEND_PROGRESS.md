@@ -647,3 +647,17 @@ Perubahan:
 Verifikasi:
 - `flutter analyze` — 0 issues.
 - `flutter test` — 63 test lulus.
+
+## 32. Routing Pay Now di History ke Checkout & Penyeragaman Label Confirm Order (08 Des 2026)
+
+Task: Mengarahkan tombol `Pay Now` pada kartu pesanan belum lunas di halaman `History` langsung ke halaman `Checkout` (beserta pelunasan spesifik `orderId` di RTDB) dan menyamakan label tombol utama di halaman `Order` menjadi `Confirm Order` untuk `Pay Now` maupun `Pay Later`.
+
+Perubahan:
+- `lib/ui/history_page.dart`: Tombol `Pay Now` kini memanggil `prepareDebtPayment(order.amount, targetWeek: order.week, targetOrderId: order.id)` dan membuka `/checkout`.
+- `lib/ui/demo_state.dart` & `lib/providers/order_provider.dart`: Menambahkan `id` pada `DemoHistoryOrder`, `debtTargetOrderId` + `clearDebtPayment()` pada `DemoOrderState`/`DemoOrderNotifier`, serta memanggil `DatabaseService.markPaid(targetOrderId)` saat pelunasan tagihan dari `History` agar status pesanan di RTDB otomatis berubah menjadi lunas sekaligus mengurangi saldo hutang.
+- `lib/ui/order_page.dart`: Menyamakan label tombol sticky bar menjadi `Confirm Order` untuk kedua metode pembayaran (`Pay Now` & `Pay Later`) serta membersihkan state tagihan lama sebelum checkout.
+- `lib/ui/checkout_page.dart`: Mencegah snackbar aksi Pay Later muncul saat transaksi adalah pelunasan hutang.
+
+Verifikasi:
+- `flutter analyze` — 0 issues.
+- `flutter test` — 63 test lulus.

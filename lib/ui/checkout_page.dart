@@ -176,7 +176,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                                             ? 'Pesanan Pay Later dicatat. Silakan konfirmasi WhatsApp ke Admin.'
                                             : 'Pesanan katering berhasil dicatat!'),
                                   ),
-                                  action: isPayLater
+                                  action: (!wasDebtPayment && isPayLater)
                                       ? SnackBarAction(
                                           label: 'Chat Admin',
                                           textColor: Colors.amberAccent,

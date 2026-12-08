@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../core/motion.dart';
 import '../core/theme.dart';
 import '../models/order.dart';
-import '../models/user.dart';
 import '../providers/order_provider.dart';
 import '../providers/user_provider.dart';
-import '../services/admin_whatsapp_service.dart';
 import '../services/auth_service.dart';
 import 'demo_state.dart';
 import 'shared_widgets.dart';
@@ -25,6 +24,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
 
   DemoHistoryOrder _orderToDemoHistory(Order o) {
     return DemoHistoryOrder(
+      id: o.id,
       week: o.week.isNotEmpty ? o.week : o.weekLabel,
       date: o.date.isNotEmpty
           ? o.date
@@ -50,7 +50,6 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     final authUser = ref.watch(authStateProvider).value;
     final realOrdersAsync = ref.watch(userOrdersStreamProvider);
     final demoOrders = ref.watch(demoOrderProvider).orders;
-    final userProfile = ref.watch(currentUserProfileProvider).value;
 
     final List<DemoHistoryOrder> allOrders;
     final bool isDemo;
@@ -133,16 +132,14 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                             (order) => _HistoryCard(
                               order: order,
                               onPay: () {
-                                final name = userProfile?.name ?? 'Humiiu';
-                                final kelas =
-                                    userProfile?.kelas.label ?? 'XII IPS 2';
-                                AdminWhatsappService.open(
-                                  purpose: AdminWhatsappPurpose.debtPayment,
-                                  name: name,
-                                  kelas: kelas,
-                                  total: order.amount,
-                                  periode: order.week,
-                                );
+                                ref
+                                    .read(demoOrderProvider.notifier)
+                                    .prepareDebtPayment(
+                                      order.amount,
+                                      targetWeek: order.week,
+                                      targetOrderId: order.id,
+                                    );
+                                context.push('/checkout');
                               },
                             ),
                           ),
