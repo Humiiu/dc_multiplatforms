@@ -278,13 +278,11 @@ class _HistoryCard extends StatelessWidget {
                 style: AppTextStyles.sectionTitle.copyWith(fontSize: 20),
               ),
               const SizedBox(height: 8),
-              for (final day in order.days) ...[
-                _HistoryDetailRow(
-                  icon: Icons.restaurant,
-                  text: day,
-                ),
-                const SizedBox(height: 6),
-              ],
+              _HistoryDetailRow(
+                icon: Icons.restaurant,
+                text: formatHistoryDaysSummary(order.days),
+              ),
+              const SizedBox(height: 6),
               _HistoryDetailRow(
                 icon: Icons.payments_outlined,
                 text: order.payment,
@@ -337,14 +335,68 @@ class _HistoryDetailRow extends StatelessWidget {
         children: [
           Icon(icon, color: AppColors.primary, size: 18),
           const SizedBox(width: 7),
-          Expanded(child: Text(text, style: AppTextStyles.bodySmall)),
-          if (amount != null)
+          Expanded(
+            child: Text(
+              text,
+              style: AppTextStyles.bodySmall,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (amount != null) ...[
+            const SizedBox(width: 8),
             Text(
               amount!,
               style: AppTextStyles.bodyMediumBold.copyWith(color: amountColor),
             ),
+          ],
         ],
       ),
     );
   }
+}
+
+/// Gabungkan daftar hari pesanan menjadi 1 baris ringkas seperti desain referensi,
+/// misal `Katering (5 hari) · Senin–Jumat` atau `Katering (2 hari) · Senin, Selasa`.
+String formatHistoryDaysSummary(List<String> days) {
+  final cleaned =
+      days.map((d) => d.trim()).where((d) => d.isNotEmpty).toList();
+  if (cleaned.isEmpty) return 'Katering';
+
+  if (cleaned.length == 1) {
+    final single = cleaned.first;
+    final lower = single.toLowerCase();
+    if (lower.contains('katering') ||
+        lower.contains('ketring') ||
+        lower.contains('hari')) {
+      return single;
+    }
+    return 'Katering (1 hari) · $single';
+  }
+
+  const weekdayOrder = ['senin', 'selasa', 'rabu', 'kamis', 'jumat'];
+  final indexed = <({int index, String label})>[];
+  var allKnownWeekdays = true;
+
+  for (final day in cleaned) {
+    final idx = weekdayOrder.indexOf(day.toLowerCase());
+    if (idx == -1) {
+      allKnownWeekdays = false;
+      break;
+    }
+    indexed.add((index: idx, label: day));
+  }
+
+  if (allKnownWeekdays) {
+    indexed.sort((a, b) => a.index.compareTo(b.index));
+    final isContiguous = indexed.length >= 3 &&
+        indexed.last.index - indexed.first.index == indexed.length - 1 &&
+        indexed.map((e) => e.index).toSet().length == indexed.length;
+    final daySummary = isContiguous
+        ? '${indexed.first.label}–${indexed.last.label}'
+        : indexed.map((e) => e.label).join(', ');
+    return 'Katering (${indexed.length} hari) · $daySummary';
+  }
+
+  return 'Katering (${cleaned.length} hari) · ${cleaned.join(', ')}';
 }

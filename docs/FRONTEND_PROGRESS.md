@@ -634,3 +634,16 @@ Perubahan:
 Verifikasi:
 - flutter analyze — 0 error, 0 warning (bersih).
 - flutter test — 34 test seluruhnya lulus.
+
+## 31. Ringkasan 1 Baris Hari Pesanan di Kartu History (08 Des 2026)
+
+Task: Memperbaiki tampilan kartu riwayat (`_HistoryCard`) agar daftar hari dari Firebase RTDB tidak lagi dipecah menjadi beberapa baris peach terpisah, melainkan digabung dalam 1 baris ringkas sesuai desain referensi.
+
+Perubahan:
+- `lib/ui/history_page.dart`:
+  * Mengganti loop `for (final day in order.days)` pada `_HistoryCard` dengan 1 `_HistoryDetailRow` memakai helper `formatHistoryDaysSummary(order.days)` (contoh: `Katering (5 hari) · Senin–Jumat` atau `Katering (2 hari) · Senin, Selasa`, dan tetap mempertahankan string ringkasan legacy/demo tanpa dibungkus ganda).
+  * Menambahkan `maxLines: 2` + `TextOverflow.ellipsis` pada `_HistoryDetailRow` agar aman terhadap overflow.
+
+Verifikasi:
+- `flutter analyze` — 0 issues.
+- `flutter test` — 63 test lulus.
