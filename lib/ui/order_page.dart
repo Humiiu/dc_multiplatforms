@@ -9,6 +9,22 @@ import '../providers/menu_provider.dart';
 import 'demo_state.dart';
 import 'shared_widgets.dart';
 
+// Unslop tokens for OrderPage (4px grid, warm neutral ramp, single easing curve)
+const _kEaseOut = Cubic(0.22, 1, 0.36, 1);
+const _kHairline = Color(0x14261900); // ink 8%
+const _kSelectedSurface = Color(0xFFFDF5F3);
+const _kSelectedBorder = Color(0x599E003A); // primary 35%
+const _kMutedText = Color(0xFF7D6B67);
+const _kStepBadgeBg = Color(0xFFF0E4DA);
+const _kPlaceholderBg = Color(0xFFF5ECE3);
+const _kCardShadow = [
+  BoxShadow(
+    color: Color(0x0D000000),
+    blurRadius: 2,
+    offset: Offset(0, 1),
+  ),
+];
+
 class OrderPage extends ConsumerWidget {
   const OrderPage({super.key});
 
@@ -45,24 +61,17 @@ class OrderPage extends ConsumerWidget {
                       'Your Order',
                       style: AppTextStyles.welcome,
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 24),
 
                     // ==================== 1. SELECT DAYS ====================
-                    _NumberedTitle(
-                      number: '1',
+                    _SectionHeading(
+                      step: '1',
                       title: 'Select Days',
-                      trailing: order.selectedDays.isEmpty
-                          ? null
-                          : Text(
-                              '${order.selectedDays.length} hari',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.primary,
-                              ),
-                            ),
+                      meta: order.selectedDays.isEmpty
+                          ? 'Belum dipilih'
+                          : '${order.selectedDays.length} dari ${days.length} hari',
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     ...days.map(
                       (day) => _DayMenuCard(
                         day: day,
@@ -80,19 +89,18 @@ class OrderPage extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 26),
+                    const SizedBox(height: 24),
 
                     // ==================== 2. PAYMENT METHOD ====================
-                    const _NumberedTitle(
-                      number: '2',
+                    const _SectionHeading(
+                      step: '2',
                       title: 'Payment Method',
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     _PaymentChoice(
                       selected: order.paymentMethod == DemoPaymentMethod.qris,
                       title: 'Pay Now',
-                      subtitle:
-                          'Bayar langsung via QRIS, Virtual Account, atau e-Wallet.',
+                      subtitle: 'QRIS, Virtual Account, atau e-Wallet',
                       icon: Icons.account_balance_wallet_outlined,
                       onTap: () => ref
                           .read(demoOrderProvider.notifier)
@@ -102,8 +110,8 @@ class OrderPage extends ConsumerWidget {
                       selected:
                           order.paymentMethod == DemoPaymentMethod.payLater,
                       title: 'Pay Later',
-                      subtitle: 'Bayar di akhir minggu (maks Rp 100.000).',
-                      icon: Icons.access_time,
+                      subtitle: 'Bayar akhir minggu, maks Rp 100.000',
+                      icon: Icons.schedule_outlined,
                       onTap: () => ref
                           .read(demoOrderProvider.notifier)
                           .selectPayment(DemoPaymentMethod.payLater),
@@ -140,7 +148,7 @@ class OrderPage extends ConsumerWidget {
       isScrollControlled: true,
       backgroundColor: AppColors.background,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetCtx) {
         return SafeArea(
@@ -156,15 +164,15 @@ class OrderPage extends ConsumerWidget {
                     height: 4,
                     decoration: BoxDecoration(
                       color: const Color(0xFFD8C6BA),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(4),
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
 
-                // Foto besar menu
+                // Foto besar menu (nested radius: outer 12, inset 8 -> badge 6)
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(12),
                   child: AspectRatio(
                     aspectRatio: 16 / 10,
                     child: Stack(
@@ -172,27 +180,27 @@ class OrderPage extends ConsumerWidget {
                       children: [
                         _MenuPhotoImage(
                           imageUrl: day.imageUrl,
-                          iconSize: 44,
+                          iconSize: 40,
                         ),
                         Positioned(
-                          left: 12,
-                          top: 12,
+                          left: 8,
+                          top: 8,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
+                              horizontal: 8,
+                              vertical: 4,
                             ),
                             decoration: BoxDecoration(
                               color: Colors.white.withValues(alpha: 0.92),
-                              borderRadius: BorderRadius.circular(999),
-                              boxShadow: AppShadows.subtle,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: _kHairline),
                             ),
                             child: Text(
                               day.displayDayLabel,
                               style: GoogleFonts.plusJakartaSans(
                                 fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.primaryDark,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.ink,
                               ),
                             ),
                           ),
@@ -201,17 +209,18 @@ class OrderPage extends ConsumerWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
 
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
                   children: [
                     Expanded(
                       child: Text(
                         day.displayTitle,
                         style: GoogleFonts.playfairDisplay(
                           fontSize: 22,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.ink,
                           height: 1.2,
                         ),
@@ -222,8 +231,9 @@ class OrderPage extends ConsumerWidget {
                       demoRupiah(day.price),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.inkVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -232,16 +242,18 @@ class OrderPage extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Text(
                     day.menu,
-                    style: AppTextStyles.bodyMedium.copyWith(
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400,
                       color: AppColors.inkVariant,
                       height: 1.5,
                     ),
                   ),
                 ],
-                const SizedBox(height: 22),
+                const SizedBox(height: 24),
 
-                DemoPrimaryButton(
-                  label: selected ? 'Hapus dari Pesanan' : 'Pilih Menu Ini',
+                _OrderConfirmButton(
+                  label: selected ? 'Hapus dari pesanan' : 'Pilih menu ini',
                   onPressed: () {
                     onToggle();
                     Navigator.pop(sheetCtx);
@@ -256,40 +268,61 @@ class OrderPage extends ConsumerWidget {
   }
 }
 
-class _NumberedTitle extends StatelessWidget {
-  final String number;
+class _SectionHeading extends StatelessWidget {
+  final String step;
   final String title;
-  final Widget? trailing;
+  final String? meta;
 
-  const _NumberedTitle({
-    required this.number,
+  const _SectionHeading({
+    required this.step,
     required this.title,
-    this.trailing,
+    this.meta,
   });
 
   @override
   Widget build(BuildContext context) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
-          width: 30,
-          height: 30,
+          width: 24,
+          height: 24,
           decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(9),
+            color: _kStepBadgeBg,
+            borderRadius: BorderRadius.circular(6),
           ),
-          child: Center(
-            child: Text(number, style: AppTextStyles.button),
+          alignment: Alignment.center,
+          child: Text(
+            step,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.ink,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
             title,
-            style: AppTextStyles.sectionTitle.copyWith(fontSize: 21),
+            style: AppTextStyles.sectionTitle.copyWith(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: AppColors.ink,
+            ),
           ),
         ),
-        if (trailing != null) trailing!,
+        if (meta != null)
+          Text(
+            meta!,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
+              color: _kMutedText,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
       ],
     );
   }
@@ -310,16 +343,20 @@ class _DayMenuCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+    final hasDescription = day.menu.trim().isNotEmpty;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      curve: _kEaseOut,
+      margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: selected ? AppColors.selectedPinkAlt : Colors.white,
+        color: selected ? _kSelectedSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: selected ? AppColors.primary : Colors.transparent,
-          width: 1.5,
+          color: selected ? _kSelectedBorder : _kHairline,
+          width: 1,
         ),
-        boxShadow: selected ? null : AppShadows.cardShadow,
+        boxShadow: _kCardShadow,
       ),
       child: Material(
         color: Colors.transparent,
@@ -327,100 +364,105 @@ class _DayMenuCard extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(16),
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            // Nested radius: outer 16, padding 8 -> photo radius 8
+            padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Thumbnail foto makanan (ketuk untuk preview besar)
                 GestureDetector(
                   onTap: onPhotoTap,
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(8),
                     child: SizedBox(
-                      width: 78,
-                      height: 78,
+                      width: 72,
+                      height: 72,
                       child: _MenuPhotoImage(
                         imageUrl: day.imageUrl,
-                        iconSize: 28,
+                        iconSize: 24,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 13),
+                const SizedBox(width: 12),
 
-                // Detail hari, judul lauk utama, deskripsi & harga
                 Expanded(
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         day.displayDayLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.primary,
-                          height: 1.2,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: selected ? AppColors.primaryDark : _kMutedText,
+                          height: 1.3,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 2),
                       Text(
                         day.displayTitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: AppColors.ink,
-                          height: 1.25,
+                          height: 1.3,
                         ),
                       ),
-                      if (day.menu.trim().isNotEmpty) ...[
+                      if (hasDescription) ...[
                         const SizedBox(height: 2),
                         Text(
                           day.menu,
-                          maxLines: 2,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.plusJakartaSans(
-                            fontSize: 12.5,
+                            fontSize: 13,
                             fontWeight: FontWeight.w400,
                             color: AppColors.inkVariant,
                             height: 1.35,
                           ),
                         ),
                       ],
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 4),
                       Text(
                         demoRupiah(day.price),
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.ink,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.inkVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
 
-                // Indikator centang
-                Container(
-                  width: 22,
-                  height: 22,
+                // Indikator pilih (20x20, sejajar vertikal dengan radio pembayaran)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  curve: _kEaseOut,
+                  width: 20,
+                  height: 20,
                   decoration: BoxDecoration(
                     color: selected ? AppColors.primary : Colors.white,
                     borderRadius: BorderRadius.circular(6),
-                    border: selected
-                        ? null
-                        : Border.all(
-                            color: const Color(0xFFD7C9C7),
-                            width: 1.2,
-                          ),
+                    border: Border.all(
+                      color: selected
+                          ? AppColors.primary
+                          : const Color(0x33261900),
+                      width: 1.2,
+                    ),
                   ),
                   child: selected
                       ? const Icon(
                           Icons.check_rounded,
                           color: Colors.white,
-                          size: 15,
+                          size: 14,
                         )
                       : null,
                 ),
@@ -443,22 +485,13 @@ class _MenuPhotoImage extends StatelessWidget {
   });
 
   Widget _buildPlaceholder() {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFFFFE0A8),
-            Color(0xFFFFF2E0),
-          ],
-        ),
-      ),
+    return ColoredBox(
+      color: _kPlaceholderBg,
       child: Center(
         child: Icon(
           Icons.lunch_dining_outlined,
           size: iconSize,
-          color: AppColors.primaryDark.withValues(alpha: 0.45),
+          color: _kMutedText.withValues(alpha: 0.65),
         ),
       ),
     );
@@ -496,16 +529,18 @@ class _PaymentChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      curve: _kEaseOut,
+      margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: selected ? AppColors.selectedPinkAlt : Colors.white,
+        color: selected ? _kSelectedSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: selected ? AppColors.primary : Colors.transparent,
-          width: 1.5,
+          color: selected ? _kSelectedBorder : _kHairline,
+          width: 1,
         ),
-        boxShadow: selected ? null : AppShadows.cardShadow,
+        boxShadow: _kCardShadow,
       ),
       child: Material(
         color: Colors.transparent,
@@ -515,9 +550,16 @@ class _PaymentChoice extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Icon(icon, color: AppColors.primary, size: 22),
+                SizedBox(
+                  width: 20,
+                  child: Icon(
+                    icon,
+                    color: selected ? AppColors.primary : _kMutedText,
+                    size: 18,
+                  ),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -526,31 +568,43 @@ class _PaymentChoice extends StatelessWidget {
                       Text(
                         title,
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
                           color: AppColors.ink,
+                          height: 1.3,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 2),
                       Text(
                         subtitle,
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12.5,
+                          fontSize: 13,
                           fontWeight: FontWeight.w400,
                           color: AppColors.inkVariant,
-                          height: 1.4,
+                          height: 1.35,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                Icon(
-                  selected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
-                  color:
-                      selected ? AppColors.primary : const Color(0xFF9A8F8F),
+                const SizedBox(width: 12),
+
+                // Indikator radio 20x20 (sejajar vertikal dengan checkbox kartu menu)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  curve: _kEaseOut,
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    border: Border.all(
+                      color: selected
+                          ? AppColors.primary
+                          : const Color(0x33261900),
+                      width: selected ? 6 : 1.2,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -577,13 +631,12 @@ class _OrderStickyBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
       decoration: const BoxDecoration(
         color: AppColors.background,
         border: Border(
-          top: BorderSide(color: AppColors.divider, width: 1),
+          top: BorderSide(color: _kHairline, width: 1),
         ),
-        boxShadow: AppShadows.bar,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -598,11 +651,12 @@ class _OrderStickyBar extends StatelessWidget {
                     Text(
                       selectedCount == 0
                           ? 'Belum ada hari dipilih'
-                          : 'Total ($selectedCount hari)',
+                          : '$selectedCount hari dipilih',
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.inkVariant,
+                        color: AppColors.ink,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                     if (selectedDaysSummary.isNotEmpty) ...[
@@ -614,7 +668,7 @@ class _OrderStickyBar extends StatelessWidget {
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
-                          color: AppColors.textSecondary,
+                          color: _kMutedText,
                         ),
                       ),
                     ],
@@ -622,22 +676,97 @@ class _OrderStickyBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Text(
-                demoRupiah(total),
-                style: GoogleFonts.playfairDisplay(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 160),
+                switchInCurve: _kEaseOut,
+                switchOutCurve: _kEaseOut,
+                child: Text(
+                  demoRupiah(total),
+                  key: ValueKey(total),
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          DemoPrimaryButton(
+          _OrderConfirmButton(
             label: 'Confirm Order',
             onPressed: onConfirm,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _OrderConfirmButton extends StatefulWidget {
+  final String label;
+  final VoidCallback? onPressed;
+
+  const _OrderConfirmButton({
+    required this.label,
+    required this.onPressed,
+  });
+
+  @override
+  State<_OrderConfirmButton> createState() => _OrderConfirmButtonState();
+}
+
+class _OrderConfirmButtonState extends State<_OrderConfirmButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onPressed != null;
+
+    return AnimatedScale(
+      scale: _pressed && enabled ? 0.98 : 1.0,
+      duration: const Duration(milliseconds: 120),
+      curve: _kEaseOut,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: _kEaseOut,
+        width: double.infinity,
+        height: 48,
+        decoration: BoxDecoration(
+          color: enabled ? AppColors.primary : const Color(0xFFD9C7BC),
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: enabled
+              ? const [
+                  BoxShadow(
+                    color: Color(0x14000000),
+                    blurRadius: 6,
+                    offset: Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: widget.onPressed,
+            onHighlightChanged: (v) {
+              if (_pressed != v) setState(() => _pressed = v);
+            },
+            child: Center(
+              child: Text(
+                widget.label,
+                style: GoogleFonts.plusJakartaSans(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
