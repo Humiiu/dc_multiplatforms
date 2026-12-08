@@ -4,13 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../core/motion.dart';
 import '../core/theme.dart';
 import '../providers/menu_provider.dart';
 import 'demo_state.dart';
 import 'shared_widgets.dart';
 
 // Unslop tokens for OrderPage (4px grid, Dian Catering warm peach + maroon brand ramp)
-const _kEaseOut = Cubic(0.22, 1, 0.36, 1);
+const _kEaseOut = AppMotion.easeOut;
 const _kHairline = Color(0x14261900); // ink 8%
 const _kUnselectedSurface = AppColors.chipBackground; // #FFEBCD warm peach brand surface
 const _kSelectedSurface = AppColors.selectedPinkAlt; // #FAECEA warm blush selected
@@ -344,118 +345,124 @@ class _DayMenuCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasDescription = day.menu.trim().isNotEmpty;
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      curve: _kEaseOut,
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: selected ? _kSelectedSurface : _kUnselectedSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: selected ? AppColors.primary : Colors.transparent,
-          width: 1.2,
-        ),
-        boxShadow: _kCardShadow,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
+    return AppPressScale(
+      pressedScale: 0.985,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: _kEaseOut,
+        margin: const EdgeInsets.only(bottom: 8),
+        decoration: BoxDecoration(
+          color: selected ? _kSelectedSurface : _kUnselectedSurface,
           borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            // Nested radius: outer 16, padding 8 -> photo radius 8
-            padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                GestureDetector(
-                  onTap: onPhotoTap,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: SizedBox(
-                      width: 72,
-                      height: 72,
-                      child: _MenuPhotoImage(
-                        imageUrl: day.imageUrl,
-                        iconSize: 24,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        day.displayDayLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: selected ? AppColors.primaryDark : _kMutedText,
-                          height: 1.3,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        day.displayTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.ink,
-                          height: 1.3,
-                        ),
-                      ),
-                      if (hasDescription) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          day.menu,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w400,
-                            color: AppColors.inkVariant,
-                            height: 1.35,
+          border: Border.all(
+            color: selected ? AppColors.primary : Colors.transparent,
+            width: 1.2,
+          ),
+          boxShadow: _kCardShadow,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(16),
+            child: Padding(
+              // Nested radius: outer 16, padding 8 -> photo radius 8
+              padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  AppPressScale(
+                    pressedScale: 0.95,
+                    child: GestureDetector(
+                      onTap: onPhotoTap,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: SizedBox(
+                          width: 72,
+                          height: 72,
+                          child: _MenuPhotoImage(
+                            imageUrl: day.imageUrl,
+                            iconSize: 24,
                           ),
                         ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                // Indikator pilih (20x20, sejajar vertikal dengan radio pembayaran)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  curve: _kEaseOut,
-                  width: 20,
-                  height: 20,
-                  decoration: BoxDecoration(
-                    color: selected ? AppColors.primary : Colors.white,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: selected
-                          ? AppColors.primary
-                          : const Color(0x33261900),
-                      width: 1.2,
+                      ),
                     ),
                   ),
-                  child: selected
-                      ? const Icon(
-                          Icons.check_rounded,
-                          color: Colors.white,
-                          size: 14,
-                        )
-                      : null,
-                ),
-              ],
+                  const SizedBox(width: 12),
+
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          day.displayDayLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: selected ? AppColors.primaryDark : _kMutedText,
+                            height: 1.3,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          day.displayTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.ink,
+                            height: 1.3,
+                          ),
+                        ),
+                        if (hasDescription) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            day.menu,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w400,
+                              color: AppColors.inkVariant,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+
+                  // Indikator pilih (20x20, sejajar vertikal dengan radio pembayaran)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    curve: _kEaseOut,
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      color: selected ? AppColors.primary : Colors.white,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: selected
+                            ? AppColors.primary
+                            : const Color(0x33261900),
+                        width: 1.2,
+                      ),
+                    ),
+                    child: selected
+                        ? const Icon(
+                            Icons.check_rounded,
+                            color: Colors.white,
+                            size: 14,
+                          )
+                        : null,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -518,84 +525,87 @@ class _PaymentChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      curve: _kEaseOut,
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: selected ? _kSelectedSurface : _kUnselectedSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: selected ? AppColors.primary : Colors.transparent,
-          width: 1.2,
-        ),
-        boxShadow: _kCardShadow,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
+    return AppPressScale(
+      pressedScale: 0.985,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: _kEaseOut,
+        margin: const EdgeInsets.only(bottom: 8),
+        decoration: BoxDecoration(
+          color: selected ? _kSelectedSurface : _kUnselectedSurface,
           borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                SizedBox(
-                  width: 20,
-                  child: Icon(
-                    icon,
-                    color: selected ? AppColors.primary : AppColors.primaryDark,
-                    size: 18,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.ink,
-                          height: 1.3,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w400,
-                          color: AppColors.inkVariant,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                // Indikator radio 20x20 (sejajar vertikal dengan checkbox kartu menu)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  curve: _kEaseOut,
-                  width: 20,
-                  height: 20,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white,
-                    border: Border.all(
-                      color: selected
-                          ? AppColors.primary
-                          : const Color(0x33261900),
-                      width: selected ? 6 : 1.2,
+          border: Border.all(
+            color: selected ? AppColors.primary : Colors.transparent,
+            width: 1.2,
+          ),
+          boxShadow: _kCardShadow,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(16),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 20,
+                    child: Icon(
+                      icon,
+                      color: selected ? AppColors.primary : AppColors.primaryDark,
+                      size: 18,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.ink,
+                            height: 1.3,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w400,
+                            color: AppColors.inkVariant,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+
+                  // Indikator radio 20x20 (sejajar vertikal dengan checkbox kartu menu)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    curve: _kEaseOut,
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                      border: Border.all(
+                        color: selected
+                            ? AppColors.primary
+                            : const Color(0x33261900),
+                        width: selected ? 6 : 1.2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

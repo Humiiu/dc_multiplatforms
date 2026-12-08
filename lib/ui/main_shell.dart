@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../core/motion.dart';
 import '../core/theme.dart';
 
 class MainShell extends StatelessWidget {
@@ -110,24 +111,43 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : const Color(0xFF4A3A3A);
+    final targetColor = selected ? AppColors.primary : const Color(0xFF4A3A3A);
     return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 24),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: AppTextStyles.navLabel.copyWith(
-                color: color,
-                fontWeight: FontWeight.w600,
-              ),
+      child: AppPressScale(
+        pressedScale: 0.94,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(14),
+            child: TweenAnimationBuilder<Color?>(
+              duration: AppMotion.normal,
+              curve: AppMotion.easeOut,
+              tween: ColorTween(end: targetColor),
+              builder: (context, color, _) {
+                final activeColor = color ?? targetColor;
+                return Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    AnimatedScale(
+                      scale: selected ? 1.06 : 1.0,
+                      duration: AppMotion.normal,
+                      curve: AppMotion.easeOut,
+                      child: Icon(icon, color: activeColor, size: 24),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      label,
+                      style: AppTextStyles.navLabel.copyWith(
+                        color: activeColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
-          ],
+          ),
         ),
       ),
     );

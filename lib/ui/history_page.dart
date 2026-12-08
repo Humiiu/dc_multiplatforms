@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../core/motion.dart';
 import '../core/theme.dart';
 import '../models/order.dart';
 import '../models/user.dart';
@@ -101,32 +102,53 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                 onSelected: (filter) => setState(() => _filter = filter),
               ),
               const SizedBox(height: 16),
-              if (orders.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 48),
-                  child: Text(
-                    'Tidak ada pesanan pada filter ini.',
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.bodySmall,
-                  ),
-                )
-              else
-                ...orders.map(
-                  (order) => _HistoryCard(
-                    order: order,
-                    onPay: () {
-                      final name = userProfile?.name ?? 'Humiiu';
-                      final kelas = userProfile?.kelas.label ?? 'XII IPS 2';
-                      AdminWhatsappService.open(
-                        purpose: AdminWhatsappPurpose.debtPayment,
-                        name: name,
-                        kelas: kelas,
-                        total: order.amount,
-                        periode: order.week,
-                      );
-                    },
-                  ),
-                ),
+              AnimatedSwitcher(
+                duration: AppMotion.normal,
+                switchInCurve: AppMotion.easeOut,
+                switchOutCurve: AppMotion.easeOut,
+                transitionBuilder: (child, animation) {
+                  final slide = Tween<Offset>(
+                    begin: const Offset(0, 0.03),
+                    end: Offset.zero,
+                  ).animate(animation);
+                  return FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(position: slide, child: child),
+                  );
+                },
+                child: orders.isEmpty
+                    ? Padding(
+                        key: ValueKey('empty-$_filter'),
+                        padding: const EdgeInsets.only(top: 48),
+                        child: Text(
+                          'Tidak ada pesanan pada filter ini.',
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.bodySmall,
+                        ),
+                      )
+                    : Column(
+                        key: ValueKey('list-$_filter-${orders.length}'),
+                        children: [
+                          ...orders.map(
+                            (order) => _HistoryCard(
+                              order: order,
+                              onPay: () {
+                                final name = userProfile?.name ?? 'Humiiu';
+                                final kelas =
+                                    userProfile?.kelas.label ?? 'XII IPS 2';
+                                AdminWhatsappService.open(
+                                  purpose: AdminWhatsappPurpose.debtPayment,
+                                  name: name,
+                                  kelas: kelas,
+                                  total: order.amount,
+                                  periode: order.week,
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
               const SizedBox(height: 12),
               if (isDemo)
                 Text(
@@ -156,32 +178,35 @@ class _HistoryFilters extends StatelessWidget {
       children: [
         for (var i = 0; i < labels.length; i++) ...[
           if (i > 0) const SizedBox(width: 8),
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => onSelected(i),
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                curve: const Cubic(0.22, 1, 0.36, 1),
-                height: 36,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: selected == i
-                      ? AppColors.primary
-                      : AppColors.chipBackground,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-                child: Text(
-                  labels[i],
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+          AppPressScale(
+            pressedScale: 0.96,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => onSelected(i),
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                child: AnimatedContainer(
+                  duration: AppMotion.normal,
+                  curve: AppMotion.easeOut,
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
                     color: selected == i
-                        ? Colors.white
-                        : AppColors.inkVariant,
-                    height: 1.2,
+                        ? AppColors.primary
+                        : AppColors.chipBackground,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Text(
+                    labels[i],
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: selected == i
+                          ? Colors.white
+                          : AppColors.inkVariant,
+                      height: 1.2,
+                    ),
                   ),
                 ),
               ),

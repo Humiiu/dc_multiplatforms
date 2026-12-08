@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/constants.dart';
+import '../core/motion.dart';
 import '../core/theme.dart';
 import '../models/user.dart';
 import '../providers/user_provider.dart';
@@ -266,69 +267,81 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
                 children: [
-                  // ==================== FOTO PROFIL ====================
+                  // ==================== FOTO PROFIL (HERO DARI PROFILE) ====================
                   Center(
                     child: Column(
                       children: [
-                        GestureDetector(
-                          onTap: _isUploadingPhoto
-                              ? null
-                              : () => _showPhotoActionSheet(user),
-                          child: Container(
-                            width: 96,
-                            height: 96,
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceVariant,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(20),
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  if (hasPhoto)
-                                    CachedNetworkImage(
-                                      imageUrl: user.photoUrl!,
-                                      fit: BoxFit.cover,
-                                      placeholder: (context, url) =>
-                                          const Center(
-                                        child: SizedBox(
-                                          width: 22,
-                                          height: 22,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: AppColors.primary,
-                                          ),
-                                        ),
-                                      ),
-                                      errorWidget: (context, url, error) =>
+                        AppPressScale(
+                          enabled: !_isUploadingPhoto,
+                          pressedScale: 0.96,
+                          child: GestureDetector(
+                            onTap: _isUploadingPhoto
+                                ? null
+                                : () => _showPhotoActionSheet(user),
+                            child: Hero(
+                              tag: AppMotion.profileAvatarHeroTag,
+                              child: Material(
+                                color: Colors.transparent,
+                                child: Container(
+                                  width: 96,
+                                  height: 96,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surfaceVariant,
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(20),
+                                    child: Stack(
+                                      fit: StackFit.expand,
+                                      children: [
+                                        if (hasPhoto)
+                                          CachedNetworkImage(
+                                            imageUrl: user.photoUrl!,
+                                            fit: BoxFit.cover,
+                                            placeholder: (context, url) =>
+                                                const Center(
+                                              child: SizedBox(
+                                                width: 22,
+                                                height: 22,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                  color: AppColors.primary,
+                                                ),
+                                              ),
+                                            ),
+                                            errorWidget:
+                                                (context, url, error) =>
+                                                    const Icon(
+                                              Icons.person_rounded,
+                                              color: AppColors.inkVariant,
+                                              size: 46,
+                                            ),
+                                          )
+                                        else
                                           const Icon(
-                                        Icons.person_rounded,
-                                        color: AppColors.inkVariant,
-                                        size: 46,
-                                      ),
-                                    )
-                                  else
-                                    const Icon(
-                                      Icons.person_rounded,
-                                      color: AppColors.inkVariant,
-                                      size: 46,
+                                            Icons.person_rounded,
+                                            color: AppColors.inkVariant,
+                                            size: 46,
+                                          ),
+                                        if (_isUploadingPhoto)
+                                          Container(
+                                            color: Colors.black
+                                                .withValues(alpha: 0.35),
+                                            alignment: Alignment.center,
+                                            child: const SizedBox(
+                                              width: 24,
+                                              height: 24,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2.2,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
                                     ),
-                                  if (_isUploadingPhoto)
-                                    Container(
-                                      color:
-                                          Colors.black.withValues(alpha: 0.35),
-                                      alignment: Alignment.center,
-                                      child: const SizedBox(
-                                        width: 24,
-                                        height: 24,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.2,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                ],
+                                  ),
+                                ),
                               ),
                             ),
                           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../core/motion.dart';
 import '../core/theme.dart';
 import '../models/user.dart';
 import '../providers/order_provider.dart';
@@ -239,19 +240,23 @@ class _CheckoutMethodCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.selectedPink : AppColors.peach,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(
-            color: selected ? AppColors.primaryDark : Colors.transparent,
-            width: selected ? 2 : 1,
+    return AppPressScale(
+      pressedScale: 0.985,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: AppMotion.normal,
+          curve: AppMotion.easeOut,
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.selectedPink : AppColors.peach,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(
+              color: selected ? AppColors.primaryDark : Colors.transparent,
+              width: selected ? 2 : 1,
+            ),
           ),
-        ),
         child: Column(
           children: [
             Row(
@@ -338,6 +343,7 @@ class _CheckoutMethodCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

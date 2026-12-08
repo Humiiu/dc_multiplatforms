@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/motion.dart';
 import '../core/theme.dart';
 
 class DemoTopBar extends StatelessWidget {
@@ -126,52 +127,58 @@ class DemoPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool enabled = onPressed != null && !isLoading;
-    return Container(
-      width: double.infinity,
-      height: height,
-      decoration: BoxDecoration(
-        color: enabled ? AppColors.primary : AppColors.border,
-        borderRadius: BorderRadius.circular(borderRadius),
-        boxShadow: enabled
-            ? (height < 45 ? AppShadows.buttonSoft : AppShadows.button)
-            : null,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
+    return AppPressScale(
+      enabled: enabled,
+      pressedScale: 0.98,
+      child: AnimatedContainer(
+        duration: AppMotion.normal,
+        curve: AppMotion.easeOut,
+        width: double.infinity,
+        height: height,
+        decoration: BoxDecoration(
+          color: enabled ? AppColors.primary : AppColors.border,
           borderRadius: BorderRadius.circular(borderRadius),
-          onTap: enabled ? onPressed : null,
-          child: Center(
-            child: isLoading
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 2.2,
-                    ),
-                  )
-                : Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        label,
-                        style: fontSize != null
-                            ? AppTextStyles.buttonLarge
-                                .copyWith(fontSize: fontSize)
-                            : AppTextStyles.buttonLarge,
+          boxShadow: enabled
+              ? (height < 45 ? AppShadows.buttonSoft : AppShadows.button)
+              : null,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(borderRadius),
+            onTap: enabled ? onPressed : null,
+            child: Center(
+              child: isLoading
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2.2,
                       ),
-                      if (icon != null) ...[
-                        SizedBox(width: height < 45 ? 6 : 8),
-                        Icon(
-                          icon,
-                          color: Colors.white,
-                          size: fontSize != null ? (fontSize! * 1.15) : 19,
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          label,
+                          style: fontSize != null
+                              ? AppTextStyles.buttonLarge
+                                  .copyWith(fontSize: fontSize)
+                              : AppTextStyles.buttonLarge,
                         ),
+                        if (icon != null) ...[
+                          SizedBox(width: height < 45 ? 6 : 8),
+                          Icon(
+                            icon,
+                            color: Colors.white,
+                            size: fontSize != null ? (fontSize! * 1.15) : 19,
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
+                    ),
+            ),
           ),
         ),
       ),

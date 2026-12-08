@@ -22,12 +22,13 @@ Catatan desain: Figma MCP berhasil memberikan design context dan screenshot untu
 - Checkout: `lib/ui/checkout_page.dart`, `lib/ui/demo_state.dart`
 - History: `lib/ui/history_page.dart`, `lib/ui/demo_state.dart`
 - Profile: `lib/ui/profile_page.dart`, `lib/ui/edit_profile_page.dart`, `lib/ui/change_username_page.dart`, `lib/ui/change_password_page.dart`, `lib/router.dart`
-- Shared/Theme/Layout: `lib/core/theme.dart`, `lib/ui/shared_widgets.dart`, `lib/ui/catering_sheets.dart`, `lib/ui/main_shell.dart`
+- Shared/Theme/Layout: `lib/core/theme.dart`, `lib/core/motion.dart`, `lib/ui/shared_widgets.dart`, `lib/ui/catering_sheets.dart`, `lib/ui/main_shell.dart`
 - Admin contact flow: `lib/services/admin_whatsapp_service.dart`
 
 ## 3. Design token & widget reusable yang dibuat
 
 - `AppColors`, `AppRadius`, `AppShadows`, `AppTextStyles` di `lib/core/theme.dart`
+- `AppMotion` (`easeOut`, `fadeTabPage`, `slideDetailPage`, `authPage`, `profileAvatarHeroTag`) dan `AppPressScale` di `lib/core/motion.dart` untuk animasi transisi halaman, Hero avatar `Profile` ↔ `Edit Profile`, serta press/hover micro-interaction yang konsisten di seluruh halaman.
 - `AppColors.borderSelected` untuk state selected pada card hari dan metode pembayaran; `AppColors.chipBackground` untuk filter history.
 - `DemoPrimaryButton`, `DemoSectionTitle`, `DemoTopBar`, `_AuthInput`, `_DropdownInput`, `_AuthTab` di `lib/ui/shared_widgets.dart`
 - `AppConstants` dan `kelasOptions`/`jurusanOptions` di `lib/core/constants.dart`

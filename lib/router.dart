@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/motion.dart';
 import 'ui/auth_page.dart';
 import 'ui/change_password_page.dart';
 import 'ui/change_username_page.dart';
@@ -56,42 +57,69 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: '/auth',
-        builder: (context, state) => const AuthPage(),
+        pageBuilder: (context, state) => AppMotion.authPage(
+          key: state.pageKey,
+          child: const AuthPage(),
+        ),
       ),
       GoRoute(
         path: '/checkout',
-        builder: (context, state) => const CheckoutPage(),
+        pageBuilder: (context, state) => AppMotion.slideDetailPage(
+          key: state.pageKey,
+          child: const CheckoutPage(),
+        ),
       ),
       GoRoute(
         path: '/edit-profile',
-        builder: (context, state) => const EditProfilePage(),
+        pageBuilder: (context, state) => AppMotion.slideDetailPage(
+          key: state.pageKey,
+          child: const EditProfilePage(),
+        ),
       ),
       GoRoute(
         path: '/change-username',
-        builder: (context, state) => const ChangeUsernamePage(),
+        pageBuilder: (context, state) => AppMotion.slideDetailPage(
+          key: state.pageKey,
+          child: const ChangeUsernamePage(),
+        ),
       ),
       GoRoute(
         path: '/change-password',
-        builder: (context, state) => const ChangePasswordPage(),
+        pageBuilder: (context, state) => AppMotion.slideDetailPage(
+          key: state.pageKey,
+          child: const ChangePasswordPage(),
+        ),
       ),
       ShellRoute(
         builder: (context, state, child) => MainShell(child: child),
         routes: [
           GoRoute(
             path: '/home',
-            builder: (context, state) => const HomePage(),
+            pageBuilder: (context, state) => AppMotion.fadeTabPage(
+              key: state.pageKey,
+              child: const HomePage(),
+            ),
           ),
           GoRoute(
             path: '/order',
-            builder: (context, state) => const OrderPage(),
+            pageBuilder: (context, state) => AppMotion.fadeTabPage(
+              key: state.pageKey,
+              child: const OrderPage(),
+            ),
           ),
           GoRoute(
             path: '/history',
-            builder: (context, state) => const HistoryPage(),
+            pageBuilder: (context, state) => AppMotion.fadeTabPage(
+              key: state.pageKey,
+              child: const HistoryPage(),
+            ),
           ),
           GoRoute(
             path: '/profile',
-            builder: (context, state) => const ProfilePage(),
+            pageBuilder: (context, state) => AppMotion.fadeTabPage(
+              key: state.pageKey,
+              child: const ProfilePage(),
+            ),
           ),
         ],
       ),

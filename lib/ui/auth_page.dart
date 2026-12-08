@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/constants.dart';
+import '../core/motion.dart';
 import '../core/theme.dart';
 import '../widgets/logo_widget.dart';
 import 'shared_widgets.dart';
@@ -179,59 +180,76 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     ),
                   ),
                   const SizedBox(height: 34),
-                  if (_registering) ...[
-                    _AuthInput(
-                      hint: 'Fullname',
-                      icon: null,
-                      controller: _nameController,
+                  AnimatedSize(
+                    duration: AppMotion.page,
+                    curve: AppMotion.easeOut,
+                    alignment: Alignment.topCenter,
+                    child: AnimatedSwitcher(
+                      duration: AppMotion.normal,
+                      switchInCurve: AppMotion.easeOut,
+                      switchOutCurve: AppMotion.easeOut,
+                      child: _registering
+                          ? Column(
+                              key: const ValueKey('register-fields'),
+                              children: [
+                                _AuthInput(
+                                  hint: 'Fullname',
+                                  icon: null,
+                                  controller: _nameController,
+                                ),
+                                const SizedBox(height: 10),
+                                _AuthInput(
+                                  hint: 'Username',
+                                  icon: null,
+                                  controller: _usernameController,
+                                ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _DropdownInput<String>(
+                                        hint: 'Class',
+                                        value: _selectedKelas,
+                                        items: kelasOptions,
+                                        onChanged: (value) => setState(
+                                            () => _selectedKelas = value),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: _DropdownInput<String>(
+                                        hint: 'Major',
+                                        value: _selectedJurusan,
+                                        items: jurusanOptions,
+                                        onChanged: (value) => setState(
+                                            () => _selectedJurusan = value),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                _AuthInput(
+                                  hint: 'No Telp',
+                                  icon: null,
+                                  controller: _phoneController,
+                                  keyboardType: TextInputType.phone,
+                                ),
+                                const SizedBox(height: 10),
+                              ],
+                            )
+                          : Column(
+                              key: const ValueKey('login-fields'),
+                              children: [
+                                _AuthInput(
+                                  hint: 'Username',
+                                  icon: null,
+                                  controller: _usernameController,
+                                ),
+                                const SizedBox(height: 10),
+                              ],
+                            ),
                     ),
-                    const SizedBox(height: 10),
-                    _AuthInput(
-                      hint: 'Username',
-                      icon: null,
-                      controller: _usernameController,
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _DropdownInput<String>(
-                            hint: 'Class',
-                            value: _selectedKelas,
-                            items: kelasOptions,
-                            onChanged: (value) =>
-                                setState(() => _selectedKelas = value),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _DropdownInput<String>(
-                            hint: 'Major',
-                            value: _selectedJurusan,
-                            items: jurusanOptions,
-                            onChanged: (value) =>
-                                setState(() => _selectedJurusan = value),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    _AuthInput(
-                      hint: 'No Telp',
-                      icon: null,
-                      controller: _phoneController,
-                      keyboardType: TextInputType.phone,
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  if (!_registering) ...[
-                    _AuthInput(
-                      hint: 'Username',
-                      icon: null,
-                      controller: _usernameController,
-                    ),
-                    const SizedBox(height: 10),
-                  ],
+                  ),
                   _AuthInput(
                     hint: 'Password',
                     icon: _obscurePassword
@@ -301,37 +319,40 @@ class _AuthTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeInOut,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected ? AppColors.primary : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-              boxShadow: selected
-                  ? const [
-                      BoxShadow(
-                        color: Color(0x339E003A),
-                        blurRadius: 8,
-                        offset: Offset(0, 3),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: selected ? Colors.white : AppColors.textPrimary,
-                height: 1.2,
+      child: AppPressScale(
+        pressedScale: 0.97,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: AppMotion.normal,
+              curve: AppMotion.easeOut,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: selected ? AppColors.primary : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: selected
+                    ? const [
+                        BoxShadow(
+                          color: Color(0x339E003A),
+                          blurRadius: 8,
+                          offset: Offset(0, 3),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: selected ? Colors.white : AppColors.textPrimary,
+                  height: 1.2,
+                ),
               ),
             ),
           ),
