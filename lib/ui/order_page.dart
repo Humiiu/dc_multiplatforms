@@ -9,18 +9,17 @@ import '../providers/menu_provider.dart';
 import 'demo_state.dart';
 import 'shared_widgets.dart';
 
-// Unslop tokens for OrderPage (4px grid, warm neutral ramp, single easing curve)
+// Unslop tokens for OrderPage (4px grid, Dian Catering warm peach + maroon brand ramp)
 const _kEaseOut = Cubic(0.22, 1, 0.36, 1);
 const _kHairline = Color(0x14261900); // ink 8%
-const _kSelectedSurface = Color(0xFFFDF5F3);
-const _kSelectedBorder = Color(0x599E003A); // primary 35%
+const _kUnselectedSurface = AppColors.chipBackground; // #FFEBCD warm peach brand surface
+const _kSelectedSurface = AppColors.selectedPinkAlt; // #FAECEA warm blush selected
 const _kMutedText = Color(0xFF7D6B67);
-const _kStepBadgeBg = Color(0xFFF0E4DA);
-const _kPlaceholderBg = Color(0xFFF5ECE3);
+const _kPlaceholderBg = AppColors.surfaceVariant; // #FFF2E0 soft cream inside peach card
 const _kCardShadow = [
   BoxShadow(
-    color: Color(0x0D000000),
-    blurRadius: 2,
+    color: Color(0x0A261900),
+    blurRadius: 3,
     offset: Offset(0, 1),
   ),
 ];
@@ -288,7 +287,7 @@ class _SectionHeading extends StatelessWidget {
           width: 24,
           height: 24,
           decoration: BoxDecoration(
-            color: _kStepBadgeBg,
+            color: AppColors.primary,
             borderRadius: BorderRadius.circular(6),
           ),
           alignment: Alignment.center,
@@ -297,7 +296,7 @@ class _SectionHeading extends StatelessWidget {
             style: GoogleFonts.plusJakartaSans(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.ink,
+              color: Colors.white,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
@@ -350,11 +349,11 @@ class _DayMenuCard extends StatelessWidget {
       curve: _kEaseOut,
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: selected ? _kSelectedSurface : Colors.white,
+        color: selected ? _kSelectedSurface : _kUnselectedSurface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: selected ? _kSelectedBorder : _kHairline,
-          width: 1,
+          color: selected ? AppColors.primary : Colors.transparent,
+          width: 1.2,
         ),
         boxShadow: _kCardShadow,
       ),
@@ -432,8 +431,8 @@ class _DayMenuCard extends StatelessWidget {
                         demoRupiah(day.price),
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.inkVariant,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primaryDark,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -534,11 +533,11 @@ class _PaymentChoice extends StatelessWidget {
       curve: _kEaseOut,
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: selected ? _kSelectedSurface : Colors.white,
+        color: selected ? _kSelectedSurface : _kUnselectedSurface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: selected ? _kSelectedBorder : _kHairline,
-          width: 1,
+          color: selected ? AppColors.primary : Colors.transparent,
+          width: 1.2,
         ),
         boxShadow: _kCardShadow,
       ),
@@ -556,7 +555,7 @@ class _PaymentChoice extends StatelessWidget {
                   width: 20,
                   child: Icon(
                     icon,
-                    color: selected ? AppColors.primary : _kMutedText,
+                    color: selected ? AppColors.primary : AppColors.primaryDark,
                     size: 18,
                   ),
                 ),
@@ -686,7 +685,7 @@ class _OrderStickyBar extends StatelessWidget {
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.ink,
+                    color: AppColors.primary,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
