@@ -661,3 +661,18 @@ Perubahan:
 Verifikasi:
 - `flutter analyze` — 0 issues.
 - `flutter test` — 63 test lulus.
+
+## 33. Tahap 1 Web — Fondasi PWA, Role-Aware Admin Routing & AdminShell (09 Des 2026)
+
+Task: Menyiapkan fondasi Flutter Web (PWA) dan Web Admin Dashboard sesuai rancangan OpenPencil tanpa menyentuh deployment Hosting (hosting disiapkan mandiri oleh pengguna).
+
+Perubahan:
+- `web/index.html` & `web/manifest.json`: Menyelaraskan judul, deskripsi, theme color `#9E003A`, background `#FFF8F3`, dan `orientation: any` untuk PWA Dian Catering.
+- `lib/providers/admin_provider.dart`: Menstabilkan `adminRoleCacheProvider` menjadi 1 instance `AdminRoleCache` dengan sinkronisasi `ref.listen` ke `authStateProvider` dan `currentUserProfileProvider`.
+- `lib/ui/admin/admin_shell.dart` & `lib/ui/admin/admin_placeholder_page.dart`: Membuat shell sidebar warm cream `#FFF2E0` (hanya 4 menu operasional: Overview, Pesanan, Absensi ambil, Menu mingguan), tombol `Tampilan member`, responsif drawer, serta pemicu rahasia **ketuk logo `Dian Catering` 5×** menuju `/admin/finance`.
+- `lib/router.dart` & `lib/ui/auth_page.dart`: Menambahkan route `/admin/overview`, `/admin/orders`, `/admin/attendance`, `/admin/menu`, `/admin/finance` dengan route guard non-admin → `/home` dan auto-redirect pasca-login `admin` → `/admin/overview`.
+
+Verifikasi:
+- `flutter analyze` — 0 issues.
+- `flutter test` — 63 test lulus.
+- `flutter build web` — sukses.

@@ -1,12 +1,12 @@
 {
-    "name": "Catering Booking",
-    "short_name": "Catering",
+    "name": "Dian Catering",
+    "short_name": "Dian Catering",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFF8F3",
     "theme_color": "#9E003A",
-    "description": "Sistem pemesanan katering praktis untuk siswa SMK.",
-    "orientation": "portrait-primary",
+    "description": "Pesan menu katering harian sekolah Senin–Jumat dan kelola pesanan Dian Catering langsung dari browser.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

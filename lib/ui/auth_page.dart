@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/user.dart';
+import '../providers/admin_provider.dart';
 import '../services/auth_service.dart';
+import '../services/database_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 
@@ -115,12 +117,18 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
       setState(() => _isLoading = true);
       try {
-        await authService.signIn(
+        final user = await authService.signIn(
           username: username,
           password: password,
         );
+        final uid = user?.uid ?? authService.currentUser?.uid;
+        final appUser = uid != null
+            ? await ref.read(databaseServiceProvider).getUser(uid)
+            : null;
         if (mounted) {
-          context.go('/home');
+          final isAdmin = appUser?.isAdmin == true;
+          ref.read(adminRoleCacheProvider).set(isAdmin);
+          context.go(isAdmin ? '/admin/overview' : '/home');
         }
       } catch (e) {
         if (mounted) {

@@ -2,12 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/order.dart';
 import '../models/user.dart';
+import '../services/auth_service.dart';
 import '../services/database_service.dart';
-import 'auth_provider.dart';
 import 'user_provider.dart';
 
 /// Cache sinkron role admin (dipakai oleh redirect di router).
-/// Di-set saat `userDataProvider` selesai memuat AppUser.
+/// Dibuat stabil (1 instance) dan disinkronkan via `ref.listen`.
 class AdminRoleCache extends ChangeNotifier {
   bool _isAdmin = false;
   bool _loaded = false;
@@ -33,30 +33,41 @@ class AdminRoleCache extends ChangeNotifier {
 final adminRoleCacheProvider = Provider<AdminRoleCache>((ref) {
   final cache = AdminRoleCache();
 
-  // Saat userData berubah, sinkronkan cache.
-  final uid = ref.watch(currentUserIdProvider);
-  if (uid == null) {
-    cache.reset();
-  } else {
-    final user = ref.watch(userDataProvider(uid));
-    user.when(
-      data: (u) => cache.set(u?.role == UserRole.admin),
-      loading: () {}, // Tunggu sampai termuat
-      error: (e, _) => cache.set(false), // Gagal muat -> bukan admin
-    );
-  }
+  ref.listen<AsyncValue<dynamic>>(
+    authStateProvider,
+    (_, next) {
+      if (next.asData?.value == null) {
+        cache.reset();
+      }
+    },
+    fireImmediately: true,
+  );
 
-  // Juga reset cache saat logout secara eksplisit jika perlu,
-  // tapi watch(currentUserIdProvider) sudah menangani itu.
+  ref.listen<AsyncValue<AppUser?>>(
+    currentUserProfileProvider,
+    (_, next) {
+      final authUser = ref.read(authStateProvider).asData?.value;
+      if (authUser == null) {
+        cache.reset();
+        return;
+      }
+      next.when(
+        data: (u) => cache.set(u?.role == UserRole.admin),
+        loading: () {},
+        error: (e, _) => cache.set(false),
+      );
+    },
+    fireImmediately: true,
+  );
 
+  ref.onDispose(cache.dispose);
   return cache;
 });
 
 /// Role user yang sedang login (user/admin). default `user` jika belum termuat.
 final currentUserRoleProvider = Provider<UserRole>((ref) {
-  final uid = ref.watch(currentUserIdProvider);
-  final user = ref.watch(userDataProvider(uid ?? ''));
-  return user.asData?.value?.role ?? UserRole.user;
+  final profile = ref.watch(currentUserProfileProvider);
+  return profile.asData?.value?.role ?? UserRole.user;
 });
 
 /// Apakah user yang login bertindak sebagai admin (reaktif).
