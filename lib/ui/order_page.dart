@@ -67,7 +67,7 @@ class OrderPage extends ConsumerWidget {
                       step: '1',
                       title: 'Select Days',
                       meta: order.selectedDays.isEmpty
-                          ? 'Belum dipilih'
+                          ? 'Rp 20.000 / box'
                           : '${order.selectedDays.length} dari ${days.length} hari',
                     ),
                     const SizedBox(height: 12),
@@ -413,10 +413,10 @@ class _DayMenuCard extends StatelessWidget {
                         ),
                       ),
                       if (hasDescription) ...[
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 4),
                         Text(
                           day.menu,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 13,
@@ -426,16 +426,6 @@ class _DayMenuCard extends StatelessWidget {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 4),
-                      Text(
-                        demoRupiah(day.price),
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.primaryDark,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
                     ],
                   ),
                 ),

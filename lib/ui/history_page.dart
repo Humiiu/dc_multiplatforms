@@ -155,22 +155,23 @@ class _HistoryFilters extends StatelessWidget {
     return Row(
       children: [
         for (var i = 0; i < labels.length; i++) ...[
-          if (i > 0) const SizedBox(width: 10),
+          if (i > 0) const SizedBox(width: 8),
           Material(
             color: Colors.transparent,
             child: InkWell(
               onTap: () => onSelected(i),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                height: 38,
-                padding: const EdgeInsets.symmetric(horizontal: 18),
+                duration: const Duration(milliseconds: 160),
+                curve: const Cubic(0.22, 1, 0.36, 1),
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: selected == i
                       ? AppColors.primary
                       : AppColors.chipBackground,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: Text(
                   labels[i],
