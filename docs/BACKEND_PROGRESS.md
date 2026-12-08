@@ -89,3 +89,7 @@ Verifikasi: lutter analyze 0 issues, lutter test lulus (54 tests passed).
 ### 08. Penguatan Ketahanan Koneksi (Resiliency) & Penanganan ANR / Freeze (07 Nov 2026)
 Task: Memperkuat DatabaseService & AuthService dengan batas waktu aman (read timeout 5s, write/auth timeout 10-15s), membungkus real-time stream (watchUserDebt & watchUserOrders) menggunakan arsitektur generator async* berkemampuan retry & fallback graceful tanpa melempar unhandled error atau membebani event loop, menginisialisasi node hutang default (debts/$uid) saat registrasi baru di setUser, memperbarui database.rules.json untuk izin pembaruan username/phone oleh pemilik akun, dan menambahkan unit test di test/database_resiliency_test.dart.
 Verifikasi: flutter analyze 0 issues, flutter test lulus (62 tests passed).
+
+### 09. Perbaikan & Deployment Rules Firebase RTDB via CLI (08 Des 2026)
+Task: Menambahkan query-based `.read` pada node `/orders` (`query.orderByChild == 'userId' && query.equalTo == auth.uid`) agar riwayat pesanan (`History`) dan query tagihan aktif tidak ditolak `permission-denied`, menambahkan proteksi validasi `users/$uid/role` serta izin baca admin pada `users` dan `debts`, menyiapkan konfigurasi lokal `firebase.json` & `.firebaserc` (ter-ignore di `.gitignore`), dan mendeploy `database.rules.json` langsung ke instance `dc-prototype-1-117ab-default-rtdb` melalui Firebase CLI (`npx -y firebase-tools@latest deploy --only database`).
+Verifikasi: Firebase CLI syntax validation & release sukses pada `dc-prototype-1-117ab-default-rtdb`, `flutter analyze` bersih.
