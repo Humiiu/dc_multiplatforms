@@ -126,9 +126,14 @@ class _AuthPageState extends ConsumerState<AuthPage> {
             ? await ref.read(databaseServiceProvider).getUser(uid)
             : null;
         if (mounted) {
-          final isAdmin = appUser?.isAdmin == true;
-          ref.read(adminRoleCacheProvider).set(isAdmin);
-          context.go(isAdmin ? '/admin/overview' : '/home');
+          final role = appUser?.role ?? UserRole.user;
+          ref.read(adminRoleCacheProvider).setRole(role);
+          final target = switch (role) {
+            UserRole.owner => '/owner/finance',
+            UserRole.admin => '/admin/overview',
+            UserRole.user => '/home',
+          };
+          context.go(target);
         }
       } catch (e) {
         if (mounted) {

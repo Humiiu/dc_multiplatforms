@@ -155,7 +155,16 @@ class _ManualOrderDialogState extends ConsumerState<_ManualOrderDialog> {
         paidAt: !isPayLater ? now : null,
       );
 
-      await db.createOrder(order);
+      final key = await db.createOrder(order);
+      await recordAdminAuditLog(
+        ref,
+        action: 'order_manual',
+        category: 'pesanan',
+        summary:
+            'Catat pesanan manual $userName ($userClass $userMajor · '
+            '${summarizeOrderDays(orderedDays)} · ${formatRupiah(_totalAmount)} · $_paymentType)',
+        targetId: key,
+      );
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {

@@ -83,6 +83,15 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
     setState(() => _busyOrderIds.add(order.id));
     try {
       await ref.read(databaseServiceProvider).approvePayLaterOrder(order.id);
+      await recordAdminAuditLog(
+        ref,
+        action: 'order_approved',
+        category: 'pesanan',
+        summary:
+            'ACC Pay Later ${order.userName.isNotEmpty ? order.userName : "siswa"} '
+            '(${formatRupiah(order.amount)} · ${summarizeOrderDays(order.days)})',
+        targetId: order.id,
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -141,6 +150,15 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
     setState(() => _busyOrderIds.add(order.id));
     try {
       await ref.read(databaseServiceProvider).rejectPayLaterOrder(order.id);
+      await recordAdminAuditLog(
+        ref,
+        action: 'order_rejected',
+        category: 'pesanan',
+        summary:
+            'Tolak Pay Later ${order.userName.isNotEmpty ? order.userName : "siswa"} '
+            '(${formatRupiah(order.amount)} · ${summarizeOrderDays(order.days)})',
+        targetId: order.id,
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -198,6 +216,15 @@ class _AdminOrdersPageState extends ConsumerState<AdminOrdersPage> {
     setState(() => _busyOrderIds.add(order.id));
     try {
       await ref.read(databaseServiceProvider).markPaid(order.id);
+      await recordAdminAuditLog(
+        ref,
+        action: 'order_paid',
+        category: 'pesanan',
+        summary:
+            'Tandai lunas pesanan ${order.userName.isNotEmpty ? order.userName : "siswa"} '
+            '(${formatRupiah(order.amount)})',
+        targetId: order.id,
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

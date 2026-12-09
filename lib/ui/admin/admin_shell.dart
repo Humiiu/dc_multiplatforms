@@ -41,7 +41,9 @@ class _AdminShellState extends ConsumerState<AdminShell> {
 
     if (_logoTapCount >= 5) {
       _logoTapCount = 0;
-      context.go('/admin/finance');
+      if (ref.read(isOwnerProvider)) {
+        context.go('/owner/finance');
+      }
     }
   }
 
@@ -56,6 +58,7 @@ class _AdminShellState extends ConsumerState<AdminShell> {
     final location = _currentLocation(context);
     final profile = ref.watch(currentUserProfileProvider).asData?.value;
     final pendingCount = ref.watch(adminPendingCountProvider);
+    final isOwner = ref.watch(isOwnerProvider);
     final userName =
         profile?.name.isNotEmpty == true ? profile!.name : 'Tim Dapur';
 
@@ -98,11 +101,13 @@ class _AdminShellState extends ConsumerState<AdminShell> {
                     showCollapseToggle: true,
                     currentLocation: location,
                     pendingCount: pendingCount,
+                    isOwner: isOwner,
                     userName: userName,
                     onToggleCollapse: () =>
                         setState(() => _collapsed = !_collapsed),
                     onLogoTap: _handleLogoTap,
                     onNavigate: navigate,
+                    onSwitchToOwner: () => navigate('/owner/finance'),
                     onSwitchToMember: switchToMember,
                     onLogout: logout,
                   );
@@ -149,10 +154,12 @@ class _AdminShellState extends ConsumerState<AdminShell> {
             showCollapseToggle: false,
             currentLocation: location,
             pendingCount: pendingCount,
+            isOwner: isOwner,
             userName: userName,
             onToggleCollapse: () {},
             onLogoTap: _handleLogoTap,
             onNavigate: navigate,
+            onSwitchToOwner: () => navigate('/owner/finance'),
             onSwitchToMember: switchToMember,
             onLogout: logout,
           ),
@@ -168,10 +175,12 @@ class _AdminSidebar extends StatelessWidget {
   final bool showCollapseToggle;
   final String currentLocation;
   final int pendingCount;
+  final bool isOwner;
   final String userName;
   final VoidCallback onToggleCollapse;
   final VoidCallback onLogoTap;
   final ValueChanged<String> onNavigate;
+  final VoidCallback onSwitchToOwner;
   final VoidCallback onSwitchToMember;
   final VoidCallback onLogout;
 
@@ -180,10 +189,12 @@ class _AdminSidebar extends StatelessWidget {
     required this.showCollapseToggle,
     required this.currentLocation,
     required this.pendingCount,
+    required this.isOwner,
     required this.userName,
     required this.onToggleCollapse,
     required this.onLogoTap,
     required this.onNavigate,
+    required this.onSwitchToOwner,
     required this.onSwitchToMember,
     required this.onLogout,
   });
@@ -325,6 +336,32 @@ class _AdminSidebar extends StatelessWidget {
 
           // ==================== FOOTER ACTIONS ====================
           if (collapsed) ...[
+            if (isOwner) ...[
+              Tooltip(
+                message: 'Kembali ke Ruang Owner',
+                child: AppPressScale(
+                  pressedScale: 0.94,
+                  child: Material(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(10),
+                    child: InkWell(
+                      onTap: onSwitchToOwner,
+                      borderRadius: BorderRadius.circular(10),
+                      child: const SizedBox(
+                        width: 42,
+                        height: 40,
+                        child: Icon(
+                          Icons.workspace_premium_outlined,
+                          size: 18,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             Tooltip(
               message: 'Tampilan member',
               child: AppPressScale(
@@ -366,6 +403,42 @@ class _AdminSidebar extends StatelessWidget {
               ),
             ),
           ] else ...[
+            if (isOwner) ...[
+              AppPressScale(
+                pressedScale: 0.98,
+                child: Material(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(8),
+                  child: InkWell(
+                    onTap: onSwitchToOwner,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      height: 36,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Ruang Owner',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const Icon(
+                            Icons.arrow_back_rounded,
+                            size: 14,
+                            color: Colors.white,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             AppPressScale(
               pressedScale: 0.98,
               child: Material(

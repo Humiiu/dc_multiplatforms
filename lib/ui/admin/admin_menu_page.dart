@@ -128,6 +128,13 @@ class _AdminMenuPageState extends ConsumerState<AdminMenuPage> {
         imageUrl: template.imageUrl,
       );
       await ref.read(databaseServiceProvider).setDayMenu(dayKey, menu);
+      await recordAdminAuditLog(
+        ref,
+        action: 'menu_updated',
+        category: 'menu',
+        summary: 'Pasang template "${template.title}" ke hari $dayName',
+        targetId: dayKey,
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -288,6 +295,13 @@ class _AdminMenuPageState extends ConsumerState<AdminMenuPage> {
     setState(() => _rollingBusy = true);
     try {
       await ref.read(databaseServiceProvider).setWeeklyMenusBatch(preview);
+      await recordAdminAuditLog(
+        ref,
+        action: 'menu_rolled',
+        category: 'menu',
+        summary:
+            'Rolling jadwal Senin–Jumat (${preview.map((e) => e.title).join(', ')})',
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -1090,6 +1104,13 @@ class _DayMenuEditorDialogState extends ConsumerState<_DayMenuEditorDialog> {
       await ref
           .read(databaseServiceProvider)
           .setDayMenu(widget.menu.key, updated);
+      await recordAdminAuditLog(
+        ref,
+        action: 'menu_updated',
+        category: 'menu',
+        summary: 'Ubah menu ${widget.menu.name} menjadi "$title"',
+        targetId: widget.menu.key,
+      );
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {

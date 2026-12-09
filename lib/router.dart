@@ -12,7 +12,6 @@ import 'ui/admin/admin_attendance_page.dart';
 import 'ui/admin/admin_menu_page.dart';
 import 'ui/admin/admin_orders_page.dart';
 import 'ui/admin/admin_overview_page.dart';
-import 'ui/admin/admin_placeholder_page.dart';
 import 'ui/admin/admin_shell.dart';
 import 'ui/auth_page.dart';
 import 'ui/change_password_page.dart';
@@ -23,6 +22,11 @@ import 'ui/history_page.dart';
 import 'ui/home_page.dart';
 import 'ui/main_shell.dart';
 import 'ui/order_page.dart';
+import 'ui/owner/owner_finance_page.dart';
+import 'ui/owner/owner_logs_page.dart';
+import 'ui/owner/owner_settings_page.dart';
+import 'ui/owner/owner_shell.dart';
+import 'ui/owner/owner_users_page.dart';
 import 'ui/profile_page.dart';
 
 class _AuthRouterRefreshListenable extends ChangeNotifier {
@@ -50,11 +54,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final adminCache = ref.read(adminRoleCacheProvider);
   final combinedRefresh = Listenable.merge([authRefresh, adminCache]);
 
+  String homeForRole() {
+    if (adminCache.isOwner) return '/owner/finance';
+    if (adminCache.isAdmin) return '/admin/overview';
+    return '/home';
+  }
+
   final router = GoRouter(
     initialLocation: initialUser != null
-        ? (adminCache.loaded && adminCache.isAdmin
-            ? '/admin/overview'
-            : '/home')
+        ? (adminCache.loaded ? homeForRole() : '/home')
         : '/auth',
     refreshListenable: combinedRefresh,
     redirect: (context, state) {
@@ -64,6 +72,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final location = state.matchedLocation;
       final onAuthPage = location == '/auth';
       final onAdminRoute = location.startsWith('/admin');
+      final onOwnerRoute = location.startsWith('/owner');
 
       if (!loggedIn) {
         return onAuthPage ? null : '/auth';
@@ -71,6 +80,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       if (onAuthPage) {
         if (!adminCache.loaded) return null;
+        return homeForRole();
+      }
+
+      if (onOwnerRoute && adminCache.loaded && !adminCache.isOwner) {
         return adminCache.isAdmin ? '/admin/overview' : '/home';
       }
 
@@ -80,6 +93,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       if (location == '/admin') {
         return '/admin/overview';
+      }
+
+      if (location == '/owner') {
+        return '/owner/finance';
       }
 
       return null;
@@ -122,14 +139,44 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/admin/finance',
-        pageBuilder: (context, state) => AppMotion.slideDetailPage(
-          key: state.pageKey,
-          child: const AdminPlaceholderPage(
-            title: 'Laporan Finansial (Owner)',
-            subtitle: 'Akses privat via ketuk logo 5x + password owner & auto-lock 5 menit.',
-            showBackToKitchen: true,
+        redirect: (context, state) => '/owner/finance',
+      ),
+      ShellRoute(
+        builder: (context, state, child) => OwnerShell(child: child),
+        routes: [
+          GoRoute(
+            path: '/owner',
+            redirect: (context, state) => '/owner/finance',
           ),
-        ),
+          GoRoute(
+            path: '/owner/finance',
+            pageBuilder: (context, state) => AppMotion.fadeTabPage(
+              key: state.pageKey,
+              child: const OwnerFinancePage(),
+            ),
+          ),
+          GoRoute(
+            path: '/owner/users',
+            pageBuilder: (context, state) => AppMotion.fadeTabPage(
+              key: state.pageKey,
+              child: const OwnerUsersPage(),
+            ),
+          ),
+          GoRoute(
+            path: '/owner/logs',
+            pageBuilder: (context, state) => AppMotion.fadeTabPage(
+              key: state.pageKey,
+              child: const OwnerLogsPage(),
+            ),
+          ),
+          GoRoute(
+            path: '/owner/settings',
+            pageBuilder: (context, state) => AppMotion.fadeTabPage(
+              key: state.pageKey,
+              child: const OwnerSettingsPage(),
+            ),
+          ),
+        ],
       ),
       ShellRoute(
         builder: (context, state, child) => AdminShell(child: child),

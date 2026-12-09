@@ -3,17 +3,29 @@ enum Kelas { x, xi, xii }
 
 enum Jurusan { rpl, dkv, anm, bc, tkj, gd }
 
-/// Role pengguna aplikasi. `admin` untuk pengelola katering (website admin).
-enum UserRole { user, admin }
+/// Role pengguna aplikasi:
+/// - `user`: siswa/pelanggan (aplikasi & Web Member)
+/// - `admin`: karyawan operasional dapur (Web Admin)
+/// - `owner`: pemilik usaha / Super Owner (Dashboard Owner penuh)
+enum UserRole { user, admin, owner }
 
 extension UserRoleExtension on UserRole {
   String get label => switch (this) {
         UserRole.user => 'user',
         UserRole.admin => 'admin',
+        UserRole.owner => 'owner',
+      };
+
+  String get displayName => switch (this) {
+        UserRole.user => 'Member',
+        UserRole.admin => 'Admin Dapur',
+        UserRole.owner => 'Super Owner',
       };
 
   static UserRole fromLabel(String? label) {
-    switch (label?.toLowerCase()) {
+    switch (label?.toLowerCase().trim()) {
+      case 'owner':
+        return UserRole.owner;
       case 'admin':
         return UserRole.admin;
       default:
@@ -144,5 +156,6 @@ class AppUser {
         createdAt: createdAt,
       );
 
-  bool get isAdmin => role == UserRole.admin;
+  bool get isOwner => role == UserRole.owner;
+  bool get isAdmin => role == UserRole.admin || role == UserRole.owner;
 }

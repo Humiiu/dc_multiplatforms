@@ -723,3 +723,24 @@ Perubahan:
 Verifikasi:
 - `flutter analyze` — 0 issues.
 - `flutter test` — 71 test lulus.
+
+
+## 37. Tahap 5 Web — Arsitektur 3 Role (Member / Admin Dapur / Super Owner) & Dashboard Super Owner Penuh (09 Des 2026)
+
+Task: Memisahkan role `owner` dari `admin` secara penuh sehingga akun Super Owner langsung masuk ke Dashboard Super Owner sendiri (`/owner/*`) dengan fitur Finansial, Kelola Akun & Role, Log Aktivitas (Audit Log), dan Pengaturan Bisnis & Keamanan Layar.
+
+Perubahan:
+- `lib/models/user.dart` & `lib/models/owner_models.dart`: Menambahkan `UserRole.owner` (`user`, `admin`, `owner`) serta model `KitchenExpense`, `AuditLogEntry`, `BusinessSettings`, dan `OwnerLockConfig`.
+- `lib/ui/owner/owner_metrics.dart`: Kalkulasi finansial 4 minggu terakhir (`computeOwnerFinanceSummary`) dan pure-Dart SHA-256 `hashOwnerPassword` tanpa dependency tambahan.
+- `lib/ui/owner/owner_shell.dart`: Shell khusus Super Owner dengan sidebar krem hangat `#FFF2E0` collapsible (`252px` ↔ `76px`), 4 menu utama (`Finansial`, `Akun & Role`, `Log Aktivitas`, `Pengaturan`), pintasan cepat ke `Dashboard Dapur` & `Tampilan Member`, serta layar kunci privasi underline-input dengan auto-lock (default 5 menit).
+- `lib/ui/owner/owner_finance_page.dart`: Strip 4 metrik finansial (Omzet, Modal, Laba bersih & margin, Piutang aktif), grafik perbandingan 4 minggu (Omzet/Modal/Laba), dan buku kas belanja modal dapur (`/expenses`).
+- `lib/ui/owner/owner_users_page.dart`: Manajemen seluruh akun terdaftar dengan filter role, pencarian, proteksi agar Owner tidak menurunkan role sendiri, dan ubah role langsung (`user` / `admin` / `owner`).
+- `lib/ui/owner/owner_logs_page.dart`: Audit Log real-time (`/audit_logs`) seluruh aksi Admin Dapur & Super Owner dengan filter kategori (`Pesanan`, `Menu`, `Finansial`, `Akun`, `Pengaturan`) dan pencarian.
+- `lib/ui/owner/owner_settings_page.dart`: Pengaturan operasional bisnis (WA Admin, harga/box, plafon Pay Later, jam cut-off, durasi auto-lock) dan pengaturan password kunci layar Owner.
+- `lib/router.dart`, `lib/ui/auth_page.dart`, `lib/ui/admin/admin_shell.dart`, `lib/ui/main_shell.dart`: Redirect otomatis pasca-login (`owner` → `/owner/finance`, `admin` → `/admin/overview`, `user` → `/home`), proteksi route `/owner/*` khusus `owner`, serta pencatatan Audit Log otomatis di seluruh mutasi pesanan & menu.
+- `test/user_role_test.dart` & `test/owner_metrics_test.dart`: Memperbarui test 3 role dan menambahkan unit test finansial, SHA-256 hash, dan serialisasi model Owner.
+
+Verifikasi:
+- `flutter analyze` — 0 issues.
+- `flutter test` — 74 test lulus.
+- `flutter build web` — sukses.

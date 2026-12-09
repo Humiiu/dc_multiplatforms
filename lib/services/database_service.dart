@@ -3,6 +3,7 @@ import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/menu.dart';
+import '../models/owner_models.dart';
 import '../models/user.dart';
 import '../models/order.dart';
 
@@ -792,6 +793,187 @@ class DatabaseService {
           .timeout(_writeTimeout);
     } catch (e) {
       debugPrint('[DatabaseService] deleteMenuTemplate error: $e');
+      rethrow;
+    }
+  }
+
+  // ---------- SUPER OWNER: EXPENSES, AUDIT LOGS, ROLES & SETTINGS ----------
+
+  /// Ubah role akun pengguna (`user` / `admin` / `owner`). Hanya diizinkan untuk Super Owner di RTDB Rules.
+  Future<void> updateUserRole(String targetUid, UserRole newRole) async {
+    try {
+      await _root
+          .child('users')
+          .child(targetUid)
+          .update({'role': newRole.label})
+          .timeout(_writeTimeout);
+    } catch (e) {
+      debugPrint('[DatabaseService] updateUserRole error: $e');
+      rethrow;
+    }
+  }
+
+  /// Stream real-time seluruh catatan belanja modal dapur (`/expenses`).
+  Stream<List<KitchenExpense>> watchExpenses() async* {
+    while (true) {
+      try {
+        await for (final event in _root.child('expenses').onValue) {
+          final val = event.snapshot.value;
+          if (val is Map) {
+            final list = val.entries
+                .where((e) => e.value is Map)
+                .map((e) => KitchenExpense.fromMap(e.key.toString(), e.value as Map))
+                .toList();
+            list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+            yield list;
+          } else {
+            yield <KitchenExpense>[];
+          }
+        }
+        break;
+      } catch (e) {
+        debugPrint('[DatabaseService] watchExpenses notice: $e');
+        yield const <KitchenExpense>[];
+        await Future.delayed(const Duration(seconds: 3));
+      }
+    }
+  }
+
+  /// Tambah catatan pengeluaran dapur (`/expenses/{id}`).
+  Future<String> addExpense(KitchenExpense expense) async {
+    try {
+      final ref = expense.id.isNotEmpty
+          ? _root.child('expenses').child(expense.id)
+          : _root.child('expenses').push();
+      final key = ref.key ?? DateTime.now().millisecondsSinceEpoch.toString();
+      await ref.set(expense.toMap()).timeout(_writeTimeout);
+      return key;
+    } catch (e) {
+      debugPrint('[DatabaseService] addExpense error: $e');
+      rethrow;
+    }
+  }
+
+  /// Hapus catatan pengeluaran dapur.
+  Future<void> deleteExpense(String expenseId) async {
+    try {
+      await _root
+          .child('expenses')
+          .child(expenseId)
+          .remove()
+          .timeout(_writeTimeout);
+    } catch (e) {
+      debugPrint('[DatabaseService] deleteExpense error: $e');
+      rethrow;
+    }
+  }
+
+  /// Stream real-time Audit Log aktivitas operasional & Owner (`/audit_logs`).
+  Stream<List<AuditLogEntry>> watchAuditLogs({int limit = 200}) async* {
+    while (true) {
+      try {
+        await for (final event
+            in _root.child('audit_logs').limitToLast(limit).onValue) {
+          final val = event.snapshot.value;
+          if (val is Map) {
+            final logs = val.entries
+                .where((e) => e.value is Map)
+                .map((e) => AuditLogEntry.fromMap(e.key.toString(), e.value as Map))
+                .toList();
+            logs.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+            yield logs;
+          } else {
+            yield <AuditLogEntry>[];
+          }
+        }
+        break;
+      } catch (e) {
+        debugPrint('[DatabaseService] watchAuditLogs notice: $e');
+        yield const <AuditLogEntry>[];
+        await Future.delayed(const Duration(seconds: 3));
+      }
+    }
+  }
+
+  /// Catat satu entri Audit Log secara aman (tidak menggagalkan operasi utama jika offline).
+  Future<void> appendAuditLog(AuditLogEntry entry) async {
+    try {
+      await _root
+          .child('audit_logs')
+          .push()
+          .set(entry.toMap())
+          .timeout(_writeTimeout);
+    } catch (e) {
+      debugPrint('[DatabaseService] appendAuditLog notice: $e');
+    }
+  }
+
+  /// Stream pengaturan bisnis Dian Catering (`/settings/business`).
+  Stream<BusinessSettings> watchBusinessSettings() async* {
+    while (true) {
+      try {
+        await for (final event in _root.child('settings').child('business').onValue) {
+          final val = event.snapshot.value;
+          if (val is Map) {
+            yield BusinessSettings.fromMap(val);
+          } else {
+            yield const BusinessSettings();
+          }
+        }
+        break;
+      } catch (e) {
+        debugPrint('[DatabaseService] watchBusinessSettings notice: $e');
+        yield const BusinessSettings();
+        await Future.delayed(const Duration(seconds: 3));
+      }
+    }
+  }
+
+  /// Simpan pengaturan bisnis Dian Catering (`/settings/business`).
+  Future<void> saveBusinessSettings(BusinessSettings settings) async {
+    try {
+      await _root
+          .child('settings')
+          .child('business')
+          .set(settings.toMap())
+          .timeout(_writeTimeout);
+    } catch (e) {
+      debugPrint('[DatabaseService] saveBusinessSettings error: $e');
+      rethrow;
+    }
+  }
+
+  /// Stream konfigurasi kunci layar privasi Owner (`/settings/ownerAuth`).
+  Stream<OwnerLockConfig> watchOwnerLockConfig() async* {
+    while (true) {
+      try {
+        await for (final event in _root.child('settings').child('ownerAuth').onValue) {
+          final val = event.snapshot.value;
+          if (val is Map) {
+            yield OwnerLockConfig.fromMap(val);
+          } else {
+            yield const OwnerLockConfig();
+          }
+        }
+        break;
+      } catch (e) {
+        debugPrint('[DatabaseService] watchOwnerLockConfig notice: $e');
+        yield const OwnerLockConfig();
+        await Future.delayed(const Duration(seconds: 3));
+      }
+    }
+  }
+
+  /// Simpan konfigurasi kunci layar privasi Owner (`/settings/ownerAuth`).
+  Future<void> saveOwnerLockConfig(OwnerLockConfig config) async {
+    try {
+      await _root
+          .child('settings')
+          .child('ownerAuth')
+          .set(config.toMap())
+          .timeout(_writeTimeout);
+    } catch (e) {
+      debugPrint('[DatabaseService] saveOwnerLockConfig error: $e');
       rethrow;
     }
   }

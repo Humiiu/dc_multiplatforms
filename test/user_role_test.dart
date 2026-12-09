@@ -1,27 +1,31 @@
-// Tests for AppUser role serialization (user/admin) used by the web admin panel.
+// Tests for AppUser 3-role serialization (user / admin / owner) used by Web Admin & Super Owner.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dc_multiplatforms/models/user.dart';
 
 void main() {
   group('UserRoleExtension', () {
-    test('fromLabel maps admin -> UserRole.admin', () {
+    test('fromLabel maps admin and owner roles properly', () {
       expect(UserRoleExtension.fromLabel('admin'), UserRole.admin);
+      expect(UserRoleExtension.fromLabel('owner'), UserRole.owner);
     });
 
     test('fromLabel is case-insensitive', () {
       expect(UserRoleExtension.fromLabel('Admin'), UserRole.admin);
       expect(UserRoleExtension.fromLabel('ADMIN'), UserRole.admin);
+      expect(UserRoleExtension.fromLabel('Owner'), UserRole.owner);
+      expect(UserRoleExtension.fromLabel('OWNER'), UserRole.owner);
     });
 
     test('fromLabel defaults unknown/null to user', () {
       expect(UserRoleExtension.fromLabel(null), UserRole.user);
-      expect(UserRoleExtension.fromLabel('owner'), UserRole.user);
+      expect(UserRoleExtension.fromLabel('guest'), UserRole.user);
       expect(UserRoleExtension.fromLabel(''), UserRole.user);
     });
 
     test('label roundtrip', () {
       expect(UserRole.user.label, 'user');
       expect(UserRole.admin.label, 'admin');
+      expect(UserRole.owner.label, 'owner');
     });
   });
 
@@ -43,8 +47,9 @@ void main() {
       return AppUser.fromMap('uid1', map);
     }
 
-    test('fromMap reads admin role', () {
+    test('fromMap reads admin and owner roles', () {
       expect(user(roleKey: 'admin').role, UserRole.admin);
+      expect(user(roleKey: 'owner').role, UserRole.owner);
     });
 
     test('fromMap defaults missing role to user', () {
@@ -67,10 +72,10 @@ void main() {
         name: 'Budi',
         jurusan: Jurusan.rpl,
         kelas: Kelas.xii,
-        role: UserRole.admin,
+        role: UserRole.owner,
         createdAt: DateTime.fromMillisecondsSinceEpoch(0),
       );
-      expect(u.toMap()['role'], 'admin');
+      expect(u.toMap()['role'], 'owner');
     });
 
     test('toMap defaults to user role label when not set', () {
@@ -78,14 +83,19 @@ void main() {
       expect(u.toMap()['role'], 'user');
     });
 
-    test('isAdmin getter', () {
+    test('isAdmin and isOwner getters', () {
+      expect(user(role: UserRole.owner).isOwner, isTrue);
+      expect(user(role: UserRole.owner).isAdmin, isTrue);
+      expect(user(role: UserRole.admin).isOwner, isFalse);
       expect(user(role: UserRole.admin).isAdmin, isTrue);
+      expect(user().isOwner, isFalse);
       expect(user().isAdmin, isFalse);
     });
 
     test('copyWith preserves role when not overridden and updates when set', () {
       final admin = user(role: UserRole.admin);
       expect(admin.copyWith(name: 'X').role, UserRole.admin);
+      expect(admin.copyWith(role: UserRole.owner).role, UserRole.owner);
       expect(admin.copyWith(role: UserRole.user).role, UserRole.user);
     });
   });

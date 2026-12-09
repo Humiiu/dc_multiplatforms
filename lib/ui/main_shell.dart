@@ -49,6 +49,7 @@ class MainShell extends ConsumerWidget {
     if (isDesktop) {
       final profile = ref.watch(currentUserProfileProvider).asData?.value;
       final isAdmin = ref.watch(isAdminProvider);
+      final isOwner = ref.watch(isOwnerProvider);
       return Scaffold(
         backgroundColor: AppColors.background,
         body: Column(
@@ -57,8 +58,10 @@ class MainShell extends ConsumerWidget {
               selectedIndex: selectedIndex,
               initials: _initials(profile?.name),
               isAdmin: isAdmin,
+              isOwner: isOwner,
               onSelect: (index) => _navigate(context, index),
-              onAdminTap: () => context.go('/admin/overview'),
+              onAdminTap: () =>
+                  context.go(isOwner ? '/owner/finance' : '/admin/overview'),
               onProfileTap: () => _navigate(context, 3),
             ),
             Expanded(child: child),
@@ -142,6 +145,7 @@ class _DesktopTopNav extends StatelessWidget {
   final int selectedIndex;
   final String initials;
   final bool isAdmin;
+  final bool isOwner;
   final ValueChanged<int> onSelect;
   final VoidCallback onAdminTap;
   final VoidCallback onProfileTap;
@@ -150,6 +154,7 @@ class _DesktopTopNav extends StatelessWidget {
     required this.selectedIndex,
     required this.initials,
     required this.isAdmin,
+    this.isOwner = false,
     required this.onSelect,
     required this.onAdminTap,
     required this.onProfileTap,
@@ -273,7 +278,7 @@ class _DesktopTopNav extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'Web Admin',
+                                  isOwner ? 'Ruang Owner' : 'Web Admin',
                                   style: GoogleFonts.plusJakartaSans(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,

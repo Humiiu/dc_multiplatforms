@@ -103,3 +103,8 @@ Verifikasi: `flutter analyze` bersih (0 issues), `flutter test` lulus (68 tests 
 ### 11. Absensi Pengambilan Real-time, Bank Template Menu & Upload Foto Menu (09 Des 2026)
 Task: Menambahkan stream & mutasi RTDB untuk absensi pengambilan (`/attendance/{weekKey}/{day}/{orderId}`), jadwal menu real-time (`/menus`), dan Bank Template Lauk (`/menu_templates`) di `lib/services/database_service.dart` dan `lib/providers/admin_provider.dart`; menambahkan `pickAndUploadMenuPhoto` (kompatibel Web `putData` & mobile `putFile`) di `lib/services/image_upload_service.dart`; memperbarui & mendeploy aturan keamanan admin-only untuk node `attendance` dan `menu_templates` pada `database.rules.json`.
 Verifikasi: `flutter analyze` bersih (0 issues), `flutter test` lulus (71 tests passed), deploy `database.rules.json` via Firebase CLI sukses.
+
+
+### 12. Arsitektur 3 Role (`user` / `admin` / `owner`), Expenses, Audit Log & Settings Owner (09 Des 2026)
+Task: Menambahkan role `owner` pada `UserRole`, menambahkan stream & mutasi RTDB untuk `/expenses`, `/audit_logs`, `/settings/business`, `/settings/ownerAuth`, dan `updateUserRole` di `lib/services/database_service.dart` serta provider terkait di `lib/providers/admin_provider.dart`; menanamkan pencatatan Audit Log otomatis (`recordAdminAuditLog`) pada seluruh mutasi penting Admin & Owner; memperketat & mendeploy `database.rules.json` (akses `expenses`, `settings/ownerAuth`, baca `audit_logs`, dan promosi role eksklusif hanya untuk `owner`; `audit_logs` append-only untuk `admin`).
+Verifikasi: `flutter analyze` bersih (0 issues), `flutter test` lulus (74 tests passed), deploy `database.rules.json` via Firebase CLI sukses.
