@@ -100,9 +100,31 @@ class CateringDayMenu {
         'title': title,
         'description': description,
         'price': price,
-        if (imageUrl != null) 'imageUrl': imageUrl,
+        if (imageUrl != null && imageUrl!.isNotEmpty) 'imageUrl': imageUrl,
         'isAvailable': isAvailable,
       };
+
+  CateringDayMenu copyWith({
+    String? key,
+    String? name,
+    String? dayLabel,
+    String? title,
+    String? description,
+    int? price,
+    String? imageUrl,
+    bool clearImage = false,
+    bool? isAvailable,
+  }) =>
+      CateringDayMenu(
+        key: key ?? this.key,
+        name: name ?? this.name,
+        dayLabel: dayLabel ?? this.dayLabel,
+        title: title ?? this.title,
+        description: description ?? this.description,
+        price: price ?? this.price,
+        imageUrl: clearImage ? null : (imageUrl ?? this.imageUrl),
+        isAvailable: isAvailable ?? this.isAvailable,
+      );
 
   static List<CateringDayMenu> get defaultWeeklyMenu => const [
         CateringDayMenu(
@@ -146,4 +168,43 @@ class CateringDayMenu {
           price: 20000,
         ),
       ];
+}
+
+/// Template lauk tersimpan di Bank Template (`/menu_templates/{id}`)
+/// agar admin dapat melakukan rolling menu mingguan dengan 1 klik.
+class MenuTemplate {
+  final String id;
+  final String title;
+  final String description;
+  final String? imageUrl;
+  final DateTime createdAt;
+
+  const MenuTemplate({
+    required this.id,
+    required this.title,
+    required this.description,
+    this.imageUrl,
+    required this.createdAt,
+  });
+
+  factory MenuTemplate.fromMap(String id, Map<dynamic, dynamic> map) {
+    final createdMs = (map['createdAt'] as num?)?.toInt() ??
+        DateTime.now().millisecondsSinceEpoch;
+    final rawImg = (map['imageUrl'] as String?)?.trim();
+    return MenuTemplate(
+      id: id,
+      title: ((map['title'] ?? map['name'] ?? '') as String).trim(),
+      description: ((map['description'] ?? '') as String).trim(),
+      imageUrl: (rawImg != null && rawImg.isNotEmpty) ? rawImg : null,
+      createdAt: DateTime.fromMillisecondsSinceEpoch(createdMs),
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        'title': title.trim(),
+        'description': description.trim(),
+        if (imageUrl != null && imageUrl!.trim().isNotEmpty)
+          'imageUrl': imageUrl!.trim(),
+        'createdAt': createdAt.millisecondsSinceEpoch,
+      };
 }

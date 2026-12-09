@@ -1,46 +1,50 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/menu.dart';
 import '../services/database_service.dart';
 import '../ui/demo_state.dart';
 import '../ui/home_page.dart';
 
-/// Provider data menu mingguan dari Firebase Realtime Database
-/// Menggunakan fallback ke menu default jika database belum terisi atau offline.
-final weeklyMenuProvider = FutureProvider<List<CateringDayMenu>>((ref) async {
-  final db = ref.read(databaseServiceProvider);
-  try {
-    final rawMap = await db.getWeeklyMenu();
-    if (rawMap.isEmpty) {
-      return CateringDayMenu.defaultWeeklyMenu;
-    }
+/// Parse raw map dari node `/menus` menjadi list 5 hari Senin–Jumat
+/// dengan fallback ke default menu bila sebagian hari belum diisi.
+List<CateringDayMenu> parseWeeklyMenuMap(Map<String, dynamic> rawMap) {
+  if (rawMap.isEmpty) {
+    return CateringDayMenu.defaultWeeklyMenu;
+  }
 
-    final dayOrder = ['senin', 'selasa', 'rabu', 'kamis', 'jumat'];
-    final List<CateringDayMenu> menus = [];
+  const dayOrder = ['senin', 'selasa', 'rabu', 'kamis', 'jumat'];
+  final menus = <CateringDayMenu>[];
 
-    for (final day in dayOrder) {
-      if (rawMap.containsKey(day)) {
-        final val = rawMap[day];
-        if (val is Map) {
-          // Bila node berstruktur menus/{day}/{item_id}
-          if (val.containsKey('title') || val.containsKey('name')) {
-            menus.add(CateringDayMenu.fromMap(day, val));
-          } else if (val.values.isNotEmpty && val.values.first is Map) {
-            menus.add(CateringDayMenu.fromMap(day, val.values.first as Map));
-          } else {
-            menus.add(_findDefaultMenu(day));
-          }
+  for (final day in dayOrder) {
+    if (rawMap.containsKey(day)) {
+      final val = rawMap[day];
+      if (val is Map) {
+        if (val.containsKey('title') || val.containsKey('name')) {
+          menus.add(CateringDayMenu.fromMap(day, val));
+        } else if (val.values.isNotEmpty && val.values.first is Map) {
+          menus.add(CateringDayMenu.fromMap(day, val.values.first as Map));
         } else {
           menus.add(_findDefaultMenu(day));
         }
       } else {
         menus.add(_findDefaultMenu(day));
       }
+    } else {
+      menus.add(_findDefaultMenu(day));
     }
-
-    return menus;
-  } catch (_) {
-    return CateringDayMenu.defaultWeeklyMenu;
   }
+
+  return menus;
+}
+
+/// Provider data menu mingguan real-time dari Firebase Realtime Database.
+/// Menggunakan fallback ke menu default jika database belum terisi atau offline.
+final weeklyMenuProvider = StreamProvider<List<CateringDayMenu>>((ref) {
+  if (Firebase.apps.isEmpty) {
+    return Stream.value(CateringDayMenu.defaultWeeklyMenu);
+  }
+  final db = ref.watch(databaseServiceProvider);
+  return db.watchWeeklyMenu().map(parseWeeklyMenuMap);
 });
 
 CateringDayMenu _findDefaultMenu(String dayKey) {

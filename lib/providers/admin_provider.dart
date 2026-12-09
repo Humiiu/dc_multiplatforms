@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/menu.dart';
 import '../models/order.dart';
 import '../models/user.dart';
 import '../services/auth_service.dart';
@@ -125,4 +126,30 @@ final adminOverviewMetricsProvider = Provider<AdminOverviewMetrics>((ref) {
 final adminMenuProvider = FutureProvider<Map<String, dynamic>>((ref) async {
   if (Firebase.apps.isEmpty) return const {};
   return ref.read(databaseServiceProvider).getWeeklyMenu();
+});
+
+/// Stream real-time absensi pengambilan minggu berjalan (`/attendance/{weekKey}`).
+final adminAttendanceWeekProvider =
+    StreamProvider<Map<String, Map<String, dynamic>>>((ref) {
+  if (Firebase.apps.isEmpty) {
+    return Stream.value(const {});
+  }
+  final isAdmin = ref.watch(isAdminProvider);
+  if (!isAdmin) {
+    return Stream.value(const {});
+  }
+  final key = weekStorageKey();
+  return ref.watch(databaseServiceProvider).watchAttendanceForWeek(key);
+});
+
+/// Stream real-time bank template lauk (`/menu_templates`).
+final adminMenuTemplatesProvider = StreamProvider<List<MenuTemplate>>((ref) {
+  if (Firebase.apps.isEmpty) {
+    return Stream.value(const <MenuTemplate>[]);
+  }
+  final isAdmin = ref.watch(isAdminProvider);
+  if (!isAdmin) {
+    return Stream.value(const <MenuTemplate>[]);
+  }
+  return ref.watch(databaseServiceProvider).watchMenuTemplates();
 });

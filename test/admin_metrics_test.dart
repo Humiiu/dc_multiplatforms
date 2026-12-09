@@ -1,3 +1,4 @@
+import 'package:dc_multiplatforms/models/menu.dart';
 import 'package:dc_multiplatforms/models/order.dart';
 import 'package:dc_multiplatforms/ui/admin/admin_metrics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -161,6 +162,100 @@ void main() {
       expect(m.boxesPerClassToday['XII'], 1);
       expect(m.boxesPerClassToday['XI'], 1);
       expect(m.boxesPerClassToday['X'], 0);
+    });
+  });
+
+  group('attendance & menu template helpers', () {
+    test('weekStorageKey selalu menghasilkan tanggal Senin minggu berjalan', () {
+      // Rabu, 9 Desember 2026 -> Senin adalah 7 Desember 2026
+      expect(weekStorageKey(DateTime(2026, 12, 9)), '2026-12-07');
+      // Minggu, 13 Desember 2026 -> tetap minggu Senin 7 Desember 2026
+      expect(weekStorageKey(DateTime(2026, 12, 13)), '2026-12-07');
+    });
+
+    test('computeAttendanceForDay menghitung progres, rekap kelas, dan urutan belum diambil di atas', () {
+      final wednesday = DateTime(2026, 12, 9, 11, 0);
+      final orders = [
+        Order(
+          id: 'o1',
+          userId: 'u1',
+          userName: 'Alya',
+          userClass: 'XII',
+          userMajor: 'RPL',
+          week: 'Desember, Minggu 2',
+          days: ['Rabu'],
+          amount: 20000,
+          payment: 'QRIS',
+          isPaid: true,
+          status: 'confirmed',
+          createdAt: wednesday,
+        ),
+        Order(
+          id: 'o2',
+          userId: 'u2',
+          userName: 'Budi',
+          userClass: 'XI',
+          userMajor: 'DKV',
+          week: 'Desember, Minggu 2',
+          days: ['Rabu'],
+          amount: 20000,
+          payment: 'Pay Later',
+          isPaid: false,
+          status: 'confirmed',
+          createdAt: wednesday,
+        ),
+        Order(
+          id: 'o3',
+          userId: 'u3',
+          userName: 'Ditolak',
+          userClass: 'X',
+          userMajor: 'TKJ',
+          week: 'Desember, Minggu 2',
+          days: ['Rabu'],
+          amount: 20000,
+          payment: 'Pay Later',
+          isPaid: false,
+          status: 'rejected',
+          createdAt: wednesday,
+        ),
+      ];
+
+      final summary = computeAttendanceForDay(
+        allOrders: orders,
+        dayName: 'Rabu',
+        dayAttendanceMap: {
+          'o1': {'pickedUp': true, 'pickedUpAt': wednesday.millisecondsSinceEpoch},
+        },
+        now: wednesday,
+      );
+
+      expect(summary.totalCount, 2);
+      expect(summary.pickedCount, 1);
+      expect(summary.remainingCount, 1);
+      expect(summary.progress, 0.5);
+      expect(summary.totalByClass['XII'], 1);
+      expect(summary.pickedByClass['XII'], 1);
+      expect(summary.totalByClass['XI'], 1);
+      expect(summary.pickedByClass['XI'], 0);
+      // Budi (belum diambil) harus muncul di urutan pertama sebelum Alya
+      expect(summary.entries.first.order.id, 'o2');
+      expect(summary.entries.last.order.id, 'o1');
+    });
+
+    test('MenuTemplate fromMap & toMap melakukan serialisasi dengan benar', () {
+      final created = DateTime(2026, 12, 9, 12, 0);
+      final tpl = MenuTemplate(
+        id: 't1',
+        title: 'Ayam Bakar Madu',
+        description: 'Nasi, Ayam Bakar, Lalapan',
+        imageUrl: 'https://example.com/ayam.jpg',
+        createdAt: created,
+      );
+      final parsed = MenuTemplate.fromMap('t1', tpl.toMap());
+      expect(parsed.id, 't1');
+      expect(parsed.title, 'Ayam Bakar Madu');
+      expect(parsed.description, 'Nasi, Ayam Bakar, Lalapan');
+      expect(parsed.imageUrl, 'https://example.com/ayam.jpg');
     });
   });
 }

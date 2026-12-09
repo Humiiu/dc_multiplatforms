@@ -707,3 +707,19 @@ Perubahan:
 Verifikasi:
 - `flutter analyze` — 0 issues.
 - `flutter test` — 68 test lulus.
+
+
+## 36. Tahap 4 Web — Web Admin Absensi Ambil + Menu Mingguan & Bank Template Lauk (09 Des 2026)
+
+Task: Membangun halaman Absensi Pengambilan Box harian (`/admin/attendance`) serta halaman Kelola Menu Mingguan & Bank Template Lauk (`/admin/menu`) dengan sinkronisasi real-time Firebase RTDB dan upload foto menu.
+
+Perubahan:
+- `lib/ui/admin/admin_attendance_page.dart`: Switcher hari Senin–Jumat dengan jumlah box per hari, progress bar serah terima, rekap nampan interaktif per tingkat (`X`, `XI`, `XII`), filter status & pencarian siswa, checklist 1-klik real-time (`/attendance/{weekKey}/{day}/{orderId}`), serta tombol `Tandai semua diambil`.
+- `lib/ui/admin/admin_menu_page.dart`: Daftar jadwal aktif Senin–Jumat yang tersinkron real-time ke aplikasi/web siswa (`/menus/{day}`), dialog ubah menu & upload foto ke Firebase Storage (`menu_photos/...`), Bank Template Lauk (`/menu_templates`), aksi `Pasang ke hari`, `Salin 5 menu minggu ini`, dan rotasi cepat `Rolling 5 hari`.
+- `lib/models/menu.dart` & `lib/providers/menu_provider.dart`: Menambahkan model `MenuTemplate`, `CateringDayMenu.copyWith`, dan mengubah `weeklyMenuProvider` menjadi stream real-time `watchWeeklyMenu()`.
+- `lib/router.dart`: Menghubungkan `/admin/attendance` dan `/admin/menu`.
+- `test/admin_metrics_test.dart`: Menambahkan 3 unit test baru untuk `weekStorageKey`, `computeAttendanceForDay`, dan serialisasi `MenuTemplate`.
+
+Verifikasi:
+- `flutter analyze` — 0 issues.
+- `flutter test` — 71 test lulus.

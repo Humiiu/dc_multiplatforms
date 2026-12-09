@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../models/menu.dart';
 import '../models/user.dart';
 import '../models/order.dart';
 
@@ -202,6 +203,55 @@ class DatabaseService {
       await _root.child('menus').child(day.toLowerCase()).child(menuId).set(data).timeout(_writeTimeout);
     } catch (e) {
       debugPrint('[DatabaseService] setMenuForDay error: $e');
+      rethrow;
+    }
+  }
+
+  /// Stream real-time seluruh menu mingguan (`/menus`).
+  Stream<Map<String, dynamic>> watchWeeklyMenu() async* {
+    while (true) {
+      try {
+        await for (final event in _root.child('menus').onValue) {
+          final val = event.snapshot.value;
+          if (val is Map) {
+            yield val.cast<String, dynamic>();
+          } else {
+            yield <String, dynamic>{};
+          }
+        }
+        break;
+      } catch (e) {
+        debugPrint('[DatabaseService] watchWeeklyMenu stream notice: $e');
+        yield await getWeeklyMenu();
+        await Future.delayed(const Duration(seconds: 3));
+      }
+    }
+  }
+
+  /// Simpan/ubah menu utama satu hari langsung di `/menus/{day}`.
+  Future<void> setDayMenu(String dayKey, CateringDayMenu menu) async {
+    try {
+      await _root
+          .child('menus')
+          .child(dayKey.toLowerCase())
+          .set(menu.toMap())
+          .timeout(_writeTimeout);
+    } catch (e) {
+      debugPrint('[DatabaseService] setDayMenu error: $e');
+      rethrow;
+    }
+  }
+
+  /// Simpan seluruh jadwal 5 hari Senin–Jumat sekaligus dalam satu batch update.
+  Future<void> setWeeklyMenusBatch(List<CateringDayMenu> menus) async {
+    try {
+      final updates = <String, dynamic>{};
+      for (final menu in menus) {
+        updates['menus/${menu.key.toLowerCase()}'] = menu.toMap();
+      }
+      await _root.update(updates).timeout(_writeTimeout);
+    } catch (e) {
+      debugPrint('[DatabaseService] setWeeklyMenusBatch error: $e');
       rethrow;
     }
   }
@@ -589,6 +639,159 @@ class DatabaseService {
       await _root.child('menus').child(day.toLowerCase()).child(menuId).remove().timeout(_writeTimeout);
     } catch (e) {
       debugPrint('[DatabaseService] deleteMenuItem error: $e');
+      rethrow;
+    }
+  }
+
+  // ---------- ATTENDANCE (ABSENSI AMBIL) ----------
+
+  /// Stream absensi 1 minggu penuh: `{ senin: { orderId: { pickedUp, pickedUpAt } }, ... }`.
+  Stream<Map<String, Map<String, dynamic>>> watchAttendanceForWeek(
+    String weekKey,
+  ) async* {
+    if (weekKey.isEmpty) {
+      yield const {};
+      return;
+    }
+    while (true) {
+      try {
+        await for (final event in _root.child('attendance').child(weekKey).onValue) {
+          final val = event.snapshot.value;
+          if (val is Map) {
+            final parsed = <String, Map<String, dynamic>>{};
+            val.forEach((dayKey, dayVal) {
+              if (dayVal is Map) {
+                parsed[dayKey.toString().toLowerCase()] =
+                    dayVal.map((k, v) => MapEntry(k.toString(), v));
+              }
+            });
+            yield parsed;
+          } else {
+            yield <String, Map<String, dynamic>>{};
+          }
+        }
+        break;
+      } catch (e) {
+        debugPrint('[DatabaseService] watchAttendanceForWeek notice: $e');
+        yield const {};
+        await Future.delayed(const Duration(seconds: 3));
+      }
+    }
+  }
+
+  /// Tandai 1 pesanan sudah/belum diambil pada hari & minggu tertentu.
+  Future<void> setOrderAttendance({
+    required String weekKey,
+    required String dayKey,
+    required String orderId,
+    required bool pickedUp,
+    String? markedByUid,
+  }) async {
+    try {
+      final ref = _root
+          .child('attendance')
+          .child(weekKey)
+          .child(dayKey.toLowerCase())
+          .child(orderId);
+      if (pickedUp) {
+        await ref.set({
+          'pickedUp': true,
+          'pickedUpAt': DateTime.now().millisecondsSinceEpoch,
+          if (markedByUid != null && markedByUid.isNotEmpty)
+            'markedBy': markedByUid,
+        }).timeout(_writeTimeout);
+      } else {
+        await ref.remove().timeout(_writeTimeout);
+      }
+    } catch (e) {
+      debugPrint('[DatabaseService] setOrderAttendance error: $e');
+      rethrow;
+    }
+  }
+
+  /// Tandai banyak pesanan sekaligus (misal: Tandai semua diambil).
+  Future<void> setBatchOrderAttendance({
+    required String weekKey,
+    required String dayKey,
+    required List<String> orderIds,
+    required bool pickedUp,
+    String? markedByUid,
+  }) async {
+    if (orderIds.isEmpty) return;
+    try {
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final normalizedDay = dayKey.toLowerCase();
+      final updates = <String, dynamic>{};
+      for (final id in orderIds) {
+        updates['attendance/$weekKey/$normalizedDay/$id'] = pickedUp
+            ? {
+                'pickedUp': true,
+                'pickedUpAt': nowMs,
+                if (markedByUid != null && markedByUid.isNotEmpty)
+                  'markedBy': markedByUid,
+              }
+            : null;
+      }
+      await _root.update(updates).timeout(_writeTimeout);
+    } catch (e) {
+      debugPrint('[DatabaseService] setBatchOrderAttendance error: $e');
+      rethrow;
+    }
+  }
+
+  // ---------- MENU TEMPLATES (BANK TEMPLATE LAUK) ----------
+
+  /// Stream bank template lauk (`/menu_templates`) secara real-time.
+  Stream<List<MenuTemplate>> watchMenuTemplates() async* {
+    while (true) {
+      try {
+        await for (final event in _root.child('menu_templates').onValue) {
+          final val = event.snapshot.value;
+          if (val is Map) {
+            final templates = val.entries
+                .where((e) => e.value is Map)
+                .map((e) => MenuTemplate.fromMap(e.key.toString(), e.value as Map))
+                .toList();
+            templates.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+            yield templates;
+          } else {
+            yield <MenuTemplate>[];
+          }
+        }
+        break;
+      } catch (e) {
+        debugPrint('[DatabaseService] watchMenuTemplates notice: $e');
+        yield const <MenuTemplate>[];
+        await Future.delayed(const Duration(seconds: 3));
+      }
+    }
+  }
+
+  /// Tambah atau perbarui template lauk di `/menu_templates`.
+  Future<String> saveMenuTemplate(MenuTemplate template) async {
+    try {
+      final ref = template.id.isNotEmpty
+          ? _root.child('menu_templates').child(template.id)
+          : _root.child('menu_templates').push();
+      final key = ref.key ?? DateTime.now().millisecondsSinceEpoch.toString();
+      await ref.set(template.toMap()).timeout(_writeTimeout);
+      return key;
+    } catch (e) {
+      debugPrint('[DatabaseService] saveMenuTemplate error: $e');
+      rethrow;
+    }
+  }
+
+  /// Hapus template lauk dari `/menu_templates`.
+  Future<void> deleteMenuTemplate(String templateId) async {
+    try {
+      await _root
+          .child('menu_templates')
+          .child(templateId)
+          .remove()
+          .timeout(_writeTimeout);
+    } catch (e) {
+      debugPrint('[DatabaseService] deleteMenuTemplate error: $e');
       rethrow;
     }
   }

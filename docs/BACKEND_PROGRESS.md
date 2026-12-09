@@ -98,3 +98,8 @@ Verifikasi: Firebase CLI syntax validation & release sukses pada `dc-prototype-1
 ### 10. Real-time Stream & Mutasi Admin Pesanan / ACC Pay Later (09 Des 2026)
 Task: Menambahkan real-time stream `watchAllOrders()` & `watchAllUsers()` serta mutasi admin `approvePayLaterOrder()` dan `rejectPayLaterOrder()` (dengan pengembalian plafon hutang otomatis pada `/debts/$uid` sesuai rule `.validate`) di `lib/services/database_service.dart`, memperbarui `markPaid()` agar selalu menulis node `debts/$uid` lengkap (`amount`, `limit`, `lastUpdated`), dan menyambungkan stream provider admin (`adminOrdersProvider`, `adminUsersProvider`, `adminPendingOrdersProvider`, `adminPendingCountProvider`, `adminOverviewMetricsProvider`) di `lib/providers/admin_provider.dart`.
 Verifikasi: `flutter analyze` bersih (0 issues), `flutter test` lulus (68 tests passed termasuk `test/admin_metrics_test.dart`).
+
+
+### 11. Absensi Pengambilan Real-time, Bank Template Menu & Upload Foto Menu (09 Des 2026)
+Task: Menambahkan stream & mutasi RTDB untuk absensi pengambilan (`/attendance/{weekKey}/{day}/{orderId}`), jadwal menu real-time (`/menus`), dan Bank Template Lauk (`/menu_templates`) di `lib/services/database_service.dart` dan `lib/providers/admin_provider.dart`; menambahkan `pickAndUploadMenuPhoto` (kompatibel Web `putData` & mobile `putFile`) di `lib/services/image_upload_service.dart`; memperbarui & mendeploy aturan keamanan admin-only untuk node `attendance` dan `menu_templates` pada `database.rules.json`.
+Verifikasi: `flutter analyze` bersih (0 issues), `flutter test` lulus (71 tests passed), deploy `database.rules.json` via Firebase CLI sukses.

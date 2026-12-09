@@ -120,6 +120,141 @@ bool isSameCalendarWeek(DateTime a, DateTime b) {
       startA.day == startB.day;
 }
 
+/// Key RTDB aman untuk minggu berjalan berbasis tanggal Senin (`YYYY-MM-DD`).
+String weekStorageKey([DateTime? now]) {
+  final dt = now ?? DateTime.now();
+  final monday = DateTime(dt.year, dt.month, dt.day)
+      .subtract(Duration(days: dt.weekday - 1));
+  final y = monday.year.toString().padLeft(4, '0');
+  final m = monday.month.toString().padLeft(2, '0');
+  final d = monday.day.toString().padLeft(2, '0');
+  return '$y-$m-$d';
+}
+
+/// Label tanggal hari kerja pada minggu aktif (contoh: `Senin, 7 Des`).
+String weekdayLabelForCurrentWeek(String dayKey, [DateTime? now]) {
+  final dt = now ?? DateTime.now();
+  final monday = DateTime(dt.year, dt.month, dt.day)
+      .subtract(Duration(days: dt.weekday - 1));
+  final idx = hariKerjaDb.indexOf(dayKey.toLowerCase());
+  if (idx < 0) return dayKey;
+  final date = monday.add(Duration(days: idx));
+  return '${hariKerja[idx]}, ${date.day} ${_shortMonths[date.month - 1]}';
+}
+
+/// Item checklist pengambilan box untuk 1 siswa pada hari tertentu.
+class AttendanceEntry {
+  final Order order;
+  final bool pickedUp;
+  final DateTime? pickedUpAt;
+
+  const AttendanceEntry({
+    required this.order,
+    required this.pickedUp,
+    this.pickedUpAt,
+  });
+}
+
+/// Ringkasan absensi pengambilan box untuk satu hari kerja.
+class AttendanceDaySummary {
+  final String dayName;
+  final List<AttendanceEntry> entries;
+  final int totalCount;
+  final int pickedCount;
+  final Map<String, int> totalByClass;
+  final Map<String, int> pickedByClass;
+
+  const AttendanceDaySummary({
+    required this.dayName,
+    required this.entries,
+    required this.totalCount,
+    required this.pickedCount,
+    required this.totalByClass,
+    required this.pickedByClass,
+  });
+
+  double get progress => totalCount == 0 ? 0 : pickedCount / totalCount;
+  int get remainingCount => (totalCount - pickedCount).clamp(0, totalCount);
+}
+
+/// Bangun daftar absensi harian dari order aktif minggu ini + peta absensi RTDB.
+/// `dayAttendanceMap` berformat `{ orderId: { pickedUp: true, pickedUpAt: ms } }`.
+AttendanceDaySummary computeAttendanceForDay({
+  required List<Order> allOrders,
+  required String dayName,
+  required Map<String, dynamic> dayAttendanceMap,
+  DateTime? now,
+}) {
+  final refNow = now ?? DateTime.now();
+  final weekLbl = currentWeekLabel(refNow);
+  final targetLower = dayName.trim().toLowerCase();
+
+  final entries = <AttendanceEntry>[];
+  final totalByClass = <String, int>{'X': 0, 'XI': 0, 'XII': 0};
+  final pickedByClass = <String, int>{'X': 0, 'XI': 0, 'XII': 0};
+  int pickedCount = 0;
+
+  for (final order in allOrders) {
+    if (classifyOrderStatus(order) == AdminOrderStatus.rejected) continue;
+    final inCurrentWeek = order.week.trim().toLowerCase() ==
+            weekLbl.toLowerCase() ||
+        isSameCalendarWeek(order.createdAt, refNow);
+    if (!inCurrentWeek) continue;
+
+    final hasDay =
+        order.days.any((d) => d.trim().toLowerCase() == targetLower);
+    if (!hasDay) continue;
+
+    final rawAtt = dayAttendanceMap[order.id];
+    bool picked = false;
+    DateTime? pickedAt;
+    if (rawAtt is Map) {
+      picked = rawAtt['pickedUp'] == true;
+      final ms = (rawAtt['pickedUpAt'] as num?)?.toInt();
+      if (ms != null) {
+        pickedAt = DateTime.fromMillisecondsSinceEpoch(ms);
+      }
+    } else if (rawAtt is bool) {
+      picked = rawAtt;
+    }
+
+    if (picked) pickedCount += 1;
+
+    final cls = order.userClass.trim().toUpperCase();
+    if (totalByClass.containsKey(cls)) {
+      totalByClass[cls] = (totalByClass[cls] ?? 0) + 1;
+      if (picked) {
+        pickedByClass[cls] = (pickedByClass[cls] ?? 0) + 1;
+      }
+    }
+
+    entries.add(AttendanceEntry(
+      order: order,
+      pickedUp: picked,
+      pickedUpAt: pickedAt,
+    ));
+  }
+
+  // Urutkan: yang belum diambil di atas, lalu berdasarkan kelas & nama siswa.
+  entries.sort((a, b) {
+    if (a.pickedUp != b.pickedUp) return a.pickedUp ? 1 : -1;
+    final clsCmp = a.order.userClass.compareTo(b.order.userClass);
+    if (clsCmp != 0) return clsCmp;
+    return a.order.userName
+        .toLowerCase()
+        .compareTo(b.order.userName.toLowerCase());
+  });
+
+  return AttendanceDaySummary(
+    dayName: dayName,
+    entries: entries,
+    totalCount: entries.length,
+    pickedCount: pickedCount,
+    totalByClass: totalByClass,
+    pickedByClass: pickedByClass,
+  );
+}
+
 /// Ringkas daftar hari dalam pesanan (contoh: `Senin–Jumat` atau `Sen, Rab, Jum`).
 String summarizeOrderDays(List<String> days) {
   if (days.isEmpty) return '-';

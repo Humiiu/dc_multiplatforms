@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 
 import 'core/motion.dart';
 import 'providers/admin_provider.dart';
+import 'ui/admin/admin_attendance_page.dart';
+import 'ui/admin/admin_menu_page.dart';
 import 'ui/admin/admin_orders_page.dart';
 import 'ui/admin/admin_overview_page.dart';
 import 'ui/admin/admin_placeholder_page.dart';
@@ -156,20 +158,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/admin/attendance',
             pageBuilder: (context, state) => AppMotion.fadeTabPage(
               key: state.pageKey,
-              child: const AdminPlaceholderPage(
-                title: 'Absensi pengambilan',
-                subtitle: 'Checklist serah terima box harian dan rekap nampan per tingkat.',
-              ),
+              child: const AdminAttendancePage(),
             ),
           ),
           GoRoute(
             path: '/admin/menu',
             pageBuilder: (context, state) => AppMotion.fadeTabPage(
               key: state.pageKey,
-              child: const AdminPlaceholderPage(
-                title: 'Menu mingguan & template',
-                subtitle: 'Pengaturan lauk utama Senin–Jumat dan bank template rolling.',
-              ),
+              child: const AdminMenuPage(),
             ),
           ),
         ],

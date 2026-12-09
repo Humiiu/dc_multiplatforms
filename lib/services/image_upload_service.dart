@@ -52,4 +52,37 @@ class ImageUploadService {
       return false;
     }
   }
+
+  /// Pilih dan upload foto lauk menu ke Firebase Storage (`menu_photos/...`).
+  /// Mendukung Flutter Web (`putData`) dan mobile (`putFile`).
+  Future<String?> pickAndUploadMenuPhoto(String slug) async {
+    try {
+      final XFile? picked = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 960,
+        maxHeight: 960,
+        imageQuality: 82,
+      );
+      if (picked == null) return null;
+
+      final safeSlug = slug.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      final ref = _storage.ref().child('menu_photos/${safeSlug}_$ts.jpg');
+
+      if (kIsWeb) {
+        final bytes = await picked.readAsBytes();
+        await ref.putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
+      } else {
+        await ref.putFile(
+          File(picked.path),
+          SettableMetadata(contentType: 'image/jpeg'),
+        );
+      }
+
+      return await ref.getDownloadURL();
+    } catch (e) {
+      debugPrint('[ImageUploadService] pickAndUploadMenuPhoto error: $e');
+      rethrow;
+    }
+  }
 }
