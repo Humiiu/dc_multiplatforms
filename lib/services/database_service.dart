@@ -344,8 +344,11 @@ class DatabaseService {
         if (!wasPaid && userId != null && userId.isNotEmpty) {
           final currentDebt = await getUserDebt(userId);
           final newDebt = (currentDebt - amount).clamp(0, 100000);
-          updates['debts/$userId/amount'] = newDebt;
-          updates['debts/$userId/lastUpdated'] = DateTime.now().millisecondsSinceEpoch;
+          updates['debts/$userId'] = {
+            'amount': newDebt,
+            'limit': 100000,
+            'lastUpdated': DateTime.now().millisecondsSinceEpoch,
+          };
         }
 
         await _root.update(updates).timeout(_writeTimeout);
@@ -433,12 +436,40 @@ class DatabaseService {
       final snap = await _root.child('orders').get().timeout(_readTimeout);
       if (!snap.exists || snap.value == null) return [];
       final map = (snap.value as Map).cast<String, dynamic>();
-      return map.entries
+      final orders = map.entries
           .map((e) => Order.fromMap(e.key, e.value as Map))
           .toList();
+      orders.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return orders;
     } catch (e) {
       debugPrint('[DatabaseService] getAllOrders error: $e');
       return [];
+    }
+  }
+
+  /// Stream real-time semua pesanan siswa untuk Web Admin.
+  Stream<List<Order>> watchAllOrders() async* {
+    while (true) {
+      try {
+        await for (final event in _root.child('orders').onValue) {
+          final val = event.snapshot.value;
+          if (val is Map) {
+            final orders = val.entries
+                .where((e) => e.value is Map)
+                .map((e) => Order.fromMap(e.key.toString(), e.value as Map))
+                .toList();
+            orders.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+            yield orders;
+          } else {
+            yield <Order>[];
+          }
+        }
+        break;
+      } catch (e) {
+        debugPrint('[DatabaseService] watchAllOrders stream notice: $e');
+        yield await getAllOrders();
+        await Future.delayed(const Duration(seconds: 3));
+      }
     }
   }
 
@@ -448,12 +479,92 @@ class DatabaseService {
       final snap = await _root.child('users').get().timeout(_readTimeout);
       if (!snap.exists || snap.value == null) return [];
       final map = (snap.value as Map).cast<String, dynamic>();
-      return map.entries
+      final users = map.entries
+          .where((e) => e.value is Map)
           .map((e) => AppUser.fromMap(e.key, e.value as Map))
           .toList();
+      users.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      return users;
     } catch (e) {
       debugPrint('[DatabaseService] getAllUsers error: $e');
       return [];
+    }
+  }
+
+  /// Stream real-time semua user terdaftar untuk Web Admin.
+  Stream<List<AppUser>> watchAllUsers() async* {
+    while (true) {
+      try {
+        await for (final event in _root.child('users').onValue) {
+          final val = event.snapshot.value;
+          if (val is Map) {
+            final users = val.entries
+                .where((e) => e.value is Map)
+                .map((e) => AppUser.fromMap(e.key.toString(), e.value as Map))
+                .toList();
+            users.sort(
+              (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+            );
+            yield users;
+          } else {
+            yield <AppUser>[];
+          }
+        }
+        break;
+      } catch (e) {
+        debugPrint('[DatabaseService] watchAllUsers stream notice: $e');
+        yield await getAllUsers();
+        await Future.delayed(const Duration(seconds: 3));
+      }
+    }
+  }
+
+  /// ACC pengajuan Pay Later (status pending -> confirmed; isPaid tetap false sampai dilunasi).
+  Future<void> approvePayLaterOrder(String orderId) async {
+    try {
+      await _root.child('orders').child(orderId).update({
+        'status': 'confirmed',
+      }).timeout(_writeTimeout);
+    } catch (e) {
+      debugPrint('[DatabaseService] approvePayLaterOrder error: $e');
+      rethrow;
+    }
+  }
+
+  /// Tolak pengajuan Pay Later: ubah status menjadi rejected & kembalikan plafon hutang siswa.
+  Future<void> rejectPayLaterOrder(String orderId) async {
+    try {
+      final snap = await _root.child('orders').child(orderId).get().timeout(_readTimeout);
+      if (!snap.exists || snap.value == null) return;
+
+      final orderMap = snap.value as Map;
+      final userId = orderMap['userId'] as String?;
+      final amount = ((orderMap['amount'] ?? orderMap['totalPrice'] ?? 0) as num).toInt();
+      final wasPaid = (orderMap['isPaid'] as bool?) ?? false;
+      final prevStatus = (orderMap['status'] as String?) ?? '';
+
+      final updates = <String, dynamic>{
+        'orders/$orderId/status': 'rejected',
+      };
+
+      if (!wasPaid &&
+          prevStatus != 'rejected' &&
+          userId != null &&
+          userId.isNotEmpty &&
+          amount > 0) {
+        final currentDebt = await getUserDebt(userId);
+        final newDebt = (currentDebt - amount).clamp(0, 100000);
+        updates['debts/$userId'] = {
+          'amount': newDebt,
+          'limit': 100000,
+          'lastUpdated': DateTime.now().millisecondsSinceEpoch,
+        };
+      }
+
+      await _root.update(updates).timeout(_writeTimeout);
+    } catch (e) {
+      debugPrint('[DatabaseService] rejectPayLaterOrder error: $e');
+      rethrow;
     }
   }
 

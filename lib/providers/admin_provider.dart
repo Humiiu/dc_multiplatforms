@@ -1,9 +1,12 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../models/order.dart';
 import '../models/user.dart';
 import '../services/auth_service.dart';
 import '../services/database_service.dart';
+import '../ui/admin/admin_metrics.dart';
 import 'user_provider.dart';
 
 /// Cache sinkron role admin (dipakai oleh redirect di router).
@@ -64,7 +67,7 @@ final adminRoleCacheProvider = Provider<AdminRoleCache>((ref) {
   return cache;
 });
 
-/// Role user yang sedang login (user/admin). default `user` jika belum termuat.
+/// Role user yang sedang login (user/admin). Default `user` jika belum termuat.
 final currentUserRoleProvider = Provider<UserRole>((ref) {
   final profile = ref.watch(currentUserProfileProvider);
   return profile.asData?.value?.role ?? UserRole.user;
@@ -75,18 +78,51 @@ final isAdminProvider = Provider<bool>((ref) {
   return ref.watch(currentUserRoleProvider) == UserRole.admin;
 });
 
-/// Semua order antar user (khusus admin).
-final adminOrdersProvider = FutureProvider<List<Order>>((ref) async {
-  return ref.read(databaseServiceProvider).getAllOrders();
+/// Stream real-time semua order antar user (khusus admin).
+final adminOrdersProvider = StreamProvider<List<Order>>((ref) {
+  if (Firebase.apps.isEmpty) {
+    return Stream.value(const <Order>[]);
+  }
+  final isAdmin = ref.watch(isAdminProvider);
+  if (!isAdmin) {
+    return Stream.value(const <Order>[]);
+  }
+  return ref.watch(databaseServiceProvider).watchAllOrders();
 });
 
-/// Semua user terdaftar (khusus admin).
-final adminUsersProvider = FutureProvider<List<AppUser>>((ref) async {
-  return ref.read(databaseServiceProvider).getAllUsers();
+/// Stream real-time semua user terdaftar (khusus admin).
+final adminUsersProvider = StreamProvider<List<AppUser>>((ref) {
+  if (Firebase.apps.isEmpty) {
+    return Stream.value(const <AppUser>[]);
+  }
+  final isAdmin = ref.watch(isAdminProvider);
+  if (!isAdmin) {
+    return Stream.value(const <AppUser>[]);
+  }
+  return ref.watch(databaseServiceProvider).watchAllUsers();
+});
+
+/// Daftar pengajuan Pay Later yang masih menunggu ACC admin.
+final adminPendingOrdersProvider = Provider<List<Order>>((ref) {
+  final orders = ref.watch(adminOrdersProvider).asData?.value ?? const <Order>[];
+  return orders
+      .where((o) => classifyOrderStatus(o) == AdminOrderStatus.pendingAcc)
+      .toList();
+});
+
+/// Jumlah pengajuan Pay Later yang menunggu ACC (dipakai untuk badge sidebar).
+final adminPendingCountProvider = Provider<int>((ref) {
+  return ref.watch(adminPendingOrdersProvider).length;
+});
+
+/// Agregat metrik operasional untuk halaman Overview Admin.
+final adminOverviewMetricsProvider = Provider<AdminOverviewMetrics>((ref) {
+  final orders = ref.watch(adminOrdersProvider).asData?.value ?? const <Order>[];
+  return computeAdminOverviewMetrics(orders);
 });
 
 /// Menu mingguan (dipakai juga di halaman admin).
-final adminMenuProvider =
-    FutureProvider<Map<String, dynamic>>((ref) async {
+final adminMenuProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+  if (Firebase.apps.isEmpty) return const {};
   return ref.read(databaseServiceProvider).getWeeklyMenu();
 });

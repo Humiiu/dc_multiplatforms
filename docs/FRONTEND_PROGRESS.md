@@ -690,3 +690,20 @@ Perubahan:
 Verifikasi:
 - `flutter analyze` — 0 issues.
 - `flutter test` — 63 test lulus.
+
+
+## 35. Tahap 3 Web — Web Admin Overview, Pesanan & ACC Pay Later Real-time (09 Des 2026)
+
+Task: Membangun halaman operasional utama Web Admin (`/admin/overview` dan `/admin/orders`) beserta dialog pencatatan pesanan manual, terhubung real-time ke Firebase Realtime Database.
+
+Perubahan:
+- `lib/ui/admin/admin_metrics.dart`: Helper murni untuk format Rupiah, label minggu/hari Indonesia, ringkasan hari pesanan, klasifikasi status (`pendingAcc`, `unpaidApproved`, `paid`, `rejected`), dan agregasi metrik dapur mingguan (`computeAdminOverviewMetrics`).
+- `lib/ui/admin/admin_overview_page.dart`: Strip 4 metrik operasional terpadu (Porsi hari ini, Menunggu ACC, Produksi minggu ini, Tagihan belum lunas), grafik bar produksi Senin–Jumat + rekap nampan per tingkat (X/XI/XII), banner cepat serah terima, dan antrean ACC Pay Later real-time dengan aksi `ACC`, `Tolak`, dan tombol chat WhatsApp.
+- `lib/ui/admin/admin_orders_page.dart`: Filter pill (`Semua`, `Pending ACC`, `Belum lunas`, `Lunas`, `Ditolak`), pencarian nama/kelas/hari, dropdown filter kelas, tampilan tabel desktop responsif & daftar ringkas untuk layar kecil, serta tombol `ACC`, `Tolak`, dan `Tandai lunas`.
+- `lib/ui/admin/manual_order_dialog.dart`: Dialog `+ Pesanan manual` untuk siswa terdaftar maupun input manual (dengan validasi plafon Rp 100.000 otomatis untuk Pay Later).
+- `lib/ui/admin/admin_shell.dart` & `lib/router.dart`: Menghubungkan `/admin/overview` dan `/admin/orders?filter=...` serta menampilkan badge live jumlah pengajuan Pending ACC pada menu sidebar `Pesanan` (baik mode expand maupun minimize).
+- `test/admin_metrics_test.dart`: Menambahkan 5 unit test kalkulasi metrik & klasifikasi status pesanan admin.
+
+Verifikasi:
+- `flutter analyze` — 0 issues.
+- `flutter test` — 68 test lulus.

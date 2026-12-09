@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/motion.dart';
 import '../../core/theme.dart';
+import '../../providers/admin_provider.dart';
 import '../../providers/user_provider.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/logo_widget.dart';
@@ -54,6 +55,7 @@ class _AdminShellState extends ConsumerState<AdminShell> {
     final isDesktop = width >= kAdminDesktopBreakpoint;
     final location = _currentLocation(context);
     final profile = ref.watch(currentUserProfileProvider).asData?.value;
+    final pendingCount = ref.watch(adminPendingCountProvider);
     final userName =
         profile?.name.isNotEmpty == true ? profile!.name : 'Tim Dapur';
 
@@ -95,6 +97,7 @@ class _AdminShellState extends ConsumerState<AdminShell> {
                     collapsed: isCompact,
                     showCollapseToggle: true,
                     currentLocation: location,
+                    pendingCount: pendingCount,
                     userName: userName,
                     onToggleCollapse: () =>
                         setState(() => _collapsed = !_collapsed),
@@ -145,6 +148,7 @@ class _AdminShellState extends ConsumerState<AdminShell> {
             collapsed: false,
             showCollapseToggle: false,
             currentLocation: location,
+            pendingCount: pendingCount,
             userName: userName,
             onToggleCollapse: () {},
             onLogoTap: _handleLogoTap,
@@ -163,6 +167,7 @@ class _AdminSidebar extends StatelessWidget {
   final bool collapsed;
   final bool showCollapseToggle;
   final String currentLocation;
+  final int pendingCount;
   final String userName;
   final VoidCallback onToggleCollapse;
   final VoidCallback onLogoTap;
@@ -174,6 +179,7 @@ class _AdminSidebar extends StatelessWidget {
     required this.collapsed,
     required this.showCollapseToggle,
     required this.currentLocation,
+    required this.pendingCount,
     required this.userName,
     required this.onToggleCollapse,
     required this.onLogoTap,
@@ -294,6 +300,7 @@ class _AdminSidebar extends StatelessWidget {
             icon: Icons.receipt_long_outlined,
             collapsed: collapsed,
             selected: currentLocation.startsWith('/admin/orders'),
+            badgeCount: pendingCount,
             onTap: () => onNavigate('/admin/orders'),
           ),
           const SizedBox(height: 4),
@@ -504,6 +511,7 @@ class _SidebarNavItem extends StatelessWidget {
   final IconData icon;
   final bool collapsed;
   final bool selected;
+  final int badgeCount;
   final VoidCallback onTap;
 
   const _SidebarNavItem({
@@ -511,6 +519,7 @@ class _SidebarNavItem extends StatelessWidget {
     required this.icon,
     required this.collapsed,
     required this.selected,
+    this.badgeCount = 0,
     required this.onTap,
   });
 
@@ -535,10 +544,30 @@ class _SidebarNavItem extends StatelessWidget {
             ),
             child: collapsed
                 ? Center(
-                    child: Icon(
-                      icon,
-                      size: 19,
-                      color: selected ? Colors.white : AppColors.inkVariant,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Icon(
+                          icon,
+                          size: 19,
+                          color: selected ? Colors.white : AppColors.inkVariant,
+                        ),
+                        if (badgeCount > 0)
+                          Positioned(
+                            right: -4,
+                            top: -3,
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? AppColors.peach
+                                    : AppColors.primary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   )
                 : Row(
@@ -562,6 +591,29 @@ class _SidebarNavItem extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (badgeCount > 0) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? Colors.white.withValues(alpha: 0.22)
+                                : AppColors.primary,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            badgeCount > 99 ? '99+' : '$badgeCount',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
           ),
@@ -570,7 +622,8 @@ class _SidebarNavItem extends StatelessWidget {
     );
 
     if (collapsed) {
-      return Tooltip(message: label, child: content);
+      final tip = badgeCount > 0 ? '$label ($badgeCount pending)' : label;
+      return Tooltip(message: tip, child: content);
     }
     return content;
   }

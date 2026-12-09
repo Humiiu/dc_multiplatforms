@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 
 import 'core/motion.dart';
 import 'providers/admin_provider.dart';
+import 'ui/admin/admin_orders_page.dart';
+import 'ui/admin/admin_overview_page.dart';
 import 'ui/admin/admin_placeholder_page.dart';
 import 'ui/admin/admin_shell.dart';
 import 'ui/auth_page.dart';
@@ -138,19 +140,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/admin/overview',
             pageBuilder: (context, state) => AppMotion.fadeTabPage(
               key: state.pageKey,
-              child: const AdminPlaceholderPage(
-                title: 'Desember, Minggu 2',
-                subtitle: 'Ringkasan operasional dapur, produksi box, dan antrean ACC Pay Later.',
-              ),
+              child: const AdminOverviewPage(),
             ),
           ),
           GoRoute(
             path: '/admin/orders',
             pageBuilder: (context, state) => AppMotion.fadeTabPage(
               key: state.pageKey,
-              child: const AdminPlaceholderPage(
-                title: 'Pesanan & Pay Later',
-                subtitle: 'Daftar pesanan siswa, verifikasi ACC Pay Later, dan status pelunasan.',
+              child: AdminOrdersPage(
+                initialFilter: state.uri.queryParameters['filter'],
               ),
             ),
           ),

@@ -93,3 +93,8 @@ Verifikasi: flutter analyze 0 issues, flutter test lulus (62 tests passed).
 ### 09. Perbaikan & Deployment Rules Firebase RTDB via CLI (08 Des 2026)
 Task: Menambahkan query-based `.read` pada node `/orders` (`query.orderByChild == 'userId' && query.equalTo == auth.uid`) agar riwayat pesanan (`History`) dan query tagihan aktif tidak ditolak `permission-denied`, menambahkan proteksi validasi `users/$uid/role` serta izin baca admin pada `users` dan `debts`, menyiapkan konfigurasi lokal `firebase.json` & `.firebaserc` (ter-ignore di `.gitignore`), dan mendeploy `database.rules.json` langsung ke instance `dc-prototype-1-117ab-default-rtdb` melalui Firebase CLI (`npx -y firebase-tools@latest deploy --only database`).
 Verifikasi: Firebase CLI syntax validation & release sukses pada `dc-prototype-1-117ab-default-rtdb`, `flutter analyze` bersih.
+
+
+### 10. Real-time Stream & Mutasi Admin Pesanan / ACC Pay Later (09 Des 2026)
+Task: Menambahkan real-time stream `watchAllOrders()` & `watchAllUsers()` serta mutasi admin `approvePayLaterOrder()` dan `rejectPayLaterOrder()` (dengan pengembalian plafon hutang otomatis pada `/debts/$uid` sesuai rule `.validate`) di `lib/services/database_service.dart`, memperbarui `markPaid()` agar selalu menulis node `debts/$uid` lengkap (`amount`, `limit`, `lastUpdated`), dan menyambungkan stream provider admin (`adminOrdersProvider`, `adminUsersProvider`, `adminPendingOrdersProvider`, `adminPendingCountProvider`, `adminOverviewMetricsProvider`) di `lib/providers/admin_provider.dart`.
+Verifikasi: `flutter analyze` bersih (0 issues), `flutter test` lulus (68 tests passed termasuk `test/admin_metrics_test.dart`).
