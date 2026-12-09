@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -11,6 +10,7 @@ import '../../providers/admin_provider.dart';
 import '../../providers/menu_provider.dart';
 import '../../services/database_service.dart';
 import '../../services/image_upload_service.dart';
+import '../../widgets/smart_image.dart';
 import 'admin_metrics.dart';
 
 /// Halaman Kelola Menu Mingguan & Bank Template Lauk (`/admin/menu`).
@@ -981,11 +981,11 @@ class _MenuThumbnail extends StatelessWidget {
         width: size,
         height: size,
         child: hasUrl
-            ? CachedNetworkImage(
+            ? SmartImage(
                 imageUrl: imageUrl!.trim(),
                 fit: BoxFit.cover,
-                placeholder: (context, url) => _placeholder(),
-                errorWidget: (context, url, err) => _placeholder(),
+                placeholderBuilder: (_) => _placeholder(),
+                errorBuilder: (_) => _placeholder(),
               )
             : _placeholder(),
       ),
@@ -1027,10 +1027,18 @@ class _DayMenuEditorDialogState extends ConsumerState<_DayMenuEditorDialog> {
   late final TextEditingController _descCtrl;
   late final TextEditingController _dayLabelCtrl;
   late final TextEditingController _imageUrlCtrl;
+  String? _uploadedDataUri;
 
   bool _uploading = false;
   bool _saving = false;
   String? _errorText;
+
+  String get _effectiveImageUrl {
+    if (_uploadedDataUri != null && _uploadedDataUri!.isNotEmpty) {
+      return _uploadedDataUri!;
+    }
+    return _imageUrlCtrl.text.trim();
+  }
 
   @override
   void initState() {
@@ -1042,7 +1050,13 @@ class _DayMenuEditorDialogState extends ConsumerState<_DayMenuEditorDialog> {
           ? widget.menu.dayLabel
           : weekdayLabelForCurrentWeek(widget.menu.key),
     );
-    _imageUrlCtrl = TextEditingController(text: widget.menu.imageUrl ?? '');
+    final existingImg = widget.menu.imageUrl?.trim() ?? '';
+    if (isDataUriImage(existingImg)) {
+      _uploadedDataUri = existingImg;
+      _imageUrlCtrl = TextEditingController();
+    } else {
+      _imageUrlCtrl = TextEditingController(text: existingImg);
+    }
   }
 
   @override
@@ -1060,19 +1074,20 @@ class _DayMenuEditorDialogState extends ConsumerState<_DayMenuEditorDialog> {
       _errorText = null;
     });
     try {
-      final url = await ref
+      final dataUri = await ref
           .read(imageUploadServiceProvider)
           .pickAndUploadMenuPhoto(widget.menu.key);
       if (!mounted) return;
-      if (url != null) {
+      if (dataUri != null) {
         setState(() {
-          _imageUrlCtrl.text = url;
+          _uploadedDataUri = dataUri;
+          _imageUrlCtrl.clear();
         });
       }
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorText = 'Upload foto gagal (cek izin Firebase Storage): $e';
+        _errorText = e.toString().replaceAll('Exception: ', '');
       });
     } finally {
       if (mounted) setState(() => _uploading = false);
@@ -1091,7 +1106,7 @@ class _DayMenuEditorDialogState extends ConsumerState<_DayMenuEditorDialog> {
       _errorText = null;
     });
     try {
-      final rawUrl = _imageUrlCtrl.text.trim();
+      final rawUrl = _effectiveImageUrl;
       final updated = widget.menu.copyWith(
         title: title,
         description: _descCtrl.text.trim(),
@@ -1161,7 +1176,7 @@ class _DayMenuEditorDialogState extends ConsumerState<_DayMenuEditorDialog> {
               // Photo preview + upload button
               Row(
                 children: [
-                  _MenuThumbnail(imageUrl: _imageUrlCtrl.text, size: 78),
+                  _MenuThumbnail(imageUrl: _effectiveImageUrl, size: 78),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
@@ -1188,26 +1203,31 @@ class _DayMenuEditorDialogState extends ConsumerState<_DayMenuEditorDialog> {
                                       size: 16,
                                     ),
                               label: Text(
-                                _uploading ? 'Mengunggah...' : 'Upload foto',
+                                _uploading ? 'Memproses...' : 'Upload foto',
                               ),
                             ),
-                            if (_imageUrlCtrl.text.trim().isNotEmpty)
+                            if (_effectiveImageUrl.isNotEmpty)
                               TextButton(
                                 onPressed: _saving
                                     ? null
-                                    : () => setState(
-                                          () => _imageUrlCtrl.clear(),
-                                        ),
+                                    : () => setState(() {
+                                          _uploadedDataUri = null;
+                                          _imageUrlCtrl.clear();
+                                        }),
                                 child: const Text('Hapus foto'),
                               ),
                           ],
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Foto lauk akan muncul di Home & Order siswa.',
+                          _uploadedDataUri != null
+                              ? 'Foto lokal siap disimpan (terkompresi otomatis).'
+                              : 'Foto lauk akan muncul di Home & Order siswa.',
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 12,
-                            color: AppColors.inkVariant,
+                            color: _uploadedDataUri != null
+                                ? const Color(0xFF15803D)
+                                : AppColors.inkVariant,
                           ),
                         ),
                       ],
@@ -1248,9 +1268,11 @@ class _DayMenuEditorDialogState extends ConsumerState<_DayMenuEditorDialog> {
               TextField(
                 controller: _imageUrlCtrl,
                 enabled: !_saving,
-                onChanged: (_) => setState(() {}),
+                onChanged: (v) => setState(() {
+                  if (v.trim().isNotEmpty) _uploadedDataUri = null;
+                }),
                 decoration: const InputDecoration(
-                  labelText: 'URL foto (otomatis terisi saat upload)',
+                  labelText: 'Atau tempel URL foto (opsional)',
                   hintText: 'https://...',
                 ),
               ),
@@ -1321,18 +1343,31 @@ class _MenuTemplateDialogState extends ConsumerState<_MenuTemplateDialog> {
   late final TextEditingController _titleCtrl;
   late final TextEditingController _descCtrl;
   late final TextEditingController _imageUrlCtrl;
+  String? _uploadedDataUri;
 
   bool _uploading = false;
   bool _saving = false;
   String? _errorText;
+
+  String get _effectiveImageUrl {
+    if (_uploadedDataUri != null && _uploadedDataUri!.isNotEmpty) {
+      return _uploadedDataUri!;
+    }
+    return _imageUrlCtrl.text.trim();
+  }
 
   @override
   void initState() {
     super.initState();
     _titleCtrl = TextEditingController(text: widget.existing?.title ?? '');
     _descCtrl = TextEditingController(text: widget.existing?.description ?? '');
-    _imageUrlCtrl =
-        TextEditingController(text: widget.existing?.imageUrl ?? '');
+    final existingImg = widget.existing?.imageUrl?.trim() ?? '';
+    if (isDataUriImage(existingImg)) {
+      _uploadedDataUri = existingImg;
+      _imageUrlCtrl = TextEditingController();
+    } else {
+      _imageUrlCtrl = TextEditingController(text: existingImg);
+    }
   }
 
   @override
@@ -1352,17 +1387,20 @@ class _MenuTemplateDialogState extends ConsumerState<_MenuTemplateDialog> {
       final slug = _titleCtrl.text.trim().isNotEmpty
           ? _titleCtrl.text.trim().toLowerCase()
           : 'template';
-      final url = await ref
+      final dataUri = await ref
           .read(imageUploadServiceProvider)
           .pickAndUploadMenuPhoto(slug);
       if (!mounted) return;
-      if (url != null) {
-        setState(() => _imageUrlCtrl.text = url);
+      if (dataUri != null) {
+        setState(() {
+          _uploadedDataUri = dataUri;
+          _imageUrlCtrl.clear();
+        });
       }
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorText = 'Upload foto gagal (cek izin Firebase Storage): $e';
+        _errorText = e.toString().replaceAll('Exception: ', '');
       });
     } finally {
       if (mounted) setState(() => _uploading = false);
@@ -1381,7 +1419,7 @@ class _MenuTemplateDialogState extends ConsumerState<_MenuTemplateDialog> {
       _errorText = null;
     });
     try {
-      final rawUrl = _imageUrlCtrl.text.trim();
+      final rawUrl = _effectiveImageUrl;
       final tpl = MenuTemplate(
         id: widget.existing?.id ?? '',
         title: title,
@@ -1439,36 +1477,54 @@ class _MenuTemplateDialogState extends ConsumerState<_MenuTemplateDialog> {
               const SizedBox(height: 18),
               Row(
                 children: [
-                  _MenuThumbnail(imageUrl: _imageUrlCtrl.text, size: 78),
+                  _MenuThumbnail(imageUrl: _effectiveImageUrl, size: 78),
                   const SizedBox(width: 16),
                   Expanded(
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        OutlinedButton.icon(
-                          onPressed:
-                              (_uploading || _saving) ? null : _uploadPhoto,
-                          icon: _uploading
-                              ? const SizedBox(
-                                  width: 14,
-                                  height: 14,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.upload_rounded, size: 16),
-                          label: Text(
-                            _uploading ? 'Mengunggah...' : 'Upload foto',
-                          ),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed:
+                                  (_uploading || _saving) ? null : _uploadPhoto,
+                              icon: _uploading
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.upload_rounded, size: 16),
+                              label: Text(
+                                _uploading ? 'Memproses...' : 'Upload foto',
+                              ),
+                            ),
+                            if (_effectiveImageUrl.isNotEmpty)
+                              TextButton(
+                                onPressed: _saving
+                                    ? null
+                                    : () => setState(() {
+                                          _uploadedDataUri = null;
+                                          _imageUrlCtrl.clear();
+                                        }),
+                                child: const Text('Hapus'),
+                              ),
+                          ],
                         ),
-                        if (_imageUrlCtrl.text.trim().isNotEmpty)
-                          TextButton(
-                            onPressed: _saving
-                                ? null
-                                : () => setState(() => _imageUrlCtrl.clear()),
-                            child: const Text('Hapus'),
+                        if (_uploadedDataUri != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            'Foto lokal siap disimpan (terkompresi otomatis).',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              color: const Color(0xFF15803D),
+                            ),
                           ),
+                        ],
                       ],
                     ),
                   ),
@@ -1497,9 +1553,11 @@ class _MenuTemplateDialogState extends ConsumerState<_MenuTemplateDialog> {
               TextField(
                 controller: _imageUrlCtrl,
                 enabled: !_saving,
-                onChanged: (_) => setState(() {}),
+                onChanged: (v) => setState(() {
+                  if (v.trim().isNotEmpty) _uploadedDataUri = null;
+                }),
                 decoration: const InputDecoration(
-                  labelText: 'URL foto (opsional)',
+                  labelText: 'Atau tempel URL foto (opsional)',
                   hintText: 'https://...',
                 ),
               ),

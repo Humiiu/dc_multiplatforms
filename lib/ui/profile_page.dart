@@ -1,4 +1,4 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import '../widgets/smart_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -310,10 +310,10 @@ class _ProfileHeaderCard extends StatelessWidget {
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(14),
                                 child: hasPhoto
-                                    ? CachedNetworkImage(
+                                    ? SmartImage(
                                         imageUrl: user!.photoUrl!,
                                         fit: BoxFit.cover,
-                                        placeholder: (context, url) => const Center(
+                                        placeholderBuilder: (_) => const Center(
                                           child: SizedBox(
                                             width: 20,
                                             height: 20,
@@ -323,7 +323,7 @@ class _ProfileHeaderCard extends StatelessWidget {
                                             ),
                                           ),
                                         ),
-                                        errorWidget: (context, url, error) => const Icon(
+                                        errorBuilder: (_) => const Icon(
                                           Icons.person_rounded,
                                           color: AppColors.inkVariant,
                                           size: 34,

@@ -1,4 +1,4 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import '../widgets/smart_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -822,11 +822,11 @@ class _MenuPhotoImage extends StatelessWidget {
     if (url == null || url.isEmpty) {
       return _buildPlaceholder();
     }
-    return CachedNetworkImage(
+    return SmartImage(
       imageUrl: url,
       fit: BoxFit.cover,
-      placeholder: (context, _) => _buildPlaceholder(),
-      errorWidget: (context, _, __) => _buildPlaceholder(),
+      placeholderBuilder: (_) => _buildPlaceholder(),
+      errorBuilder: (_) => _buildPlaceholder(),
     );
   }
 }

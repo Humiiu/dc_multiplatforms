@@ -1,4 +1,4 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import '../widgets/smart_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -295,10 +295,10 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                                       fit: StackFit.expand,
                                       children: [
                                         if (hasPhoto)
-                                          CachedNetworkImage(
+                                          SmartImage(
                                             imageUrl: user.photoUrl!,
                                             fit: BoxFit.cover,
-                                            placeholder: (context, url) =>
+                                            placeholderBuilder: (_) =>
                                                 const Center(
                                               child: SizedBox(
                                                 width: 22,
@@ -310,9 +310,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                                                 ),
                                               ),
                                             ),
-                                            errorWidget:
-                                                (context, url, error) =>
-                                                    const Icon(
+                                            errorBuilder: (_) => const Icon(
                                               Icons.person_rounded,
                                               color: AppColors.inkVariant,
                                               size: 46,

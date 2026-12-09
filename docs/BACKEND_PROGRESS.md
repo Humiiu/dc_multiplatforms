@@ -108,3 +108,8 @@ Verifikasi: `flutter analyze` bersih (0 issues), `flutter test` lulus (71 tests 
 ### 12. Arsitektur 3 Role (`user` / `admin` / `owner`), Expenses, Audit Log & Settings Owner (09 Des 2026)
 Task: Menambahkan role `owner` pada `UserRole`, menambahkan stream & mutasi RTDB untuk `/expenses`, `/audit_logs`, `/settings/business`, `/settings/ownerAuth`, dan `updateUserRole` di `lib/services/database_service.dart` serta provider terkait di `lib/providers/admin_provider.dart`; menanamkan pencatatan Audit Log otomatis (`recordAdminAuditLog`) pada seluruh mutasi penting Admin & Owner; memperketat & mendeploy `database.rules.json` (akses `expenses`, `settings/ownerAuth`, baca `audit_logs`, dan promosi role eksklusif hanya untuk `owner`; `audit_logs` append-only untuk `admin`).
 Verifikasi: `flutter analyze` bersih (0 issues), `flutter test` lulus (74 tests passed), deploy `database.rules.json` via Firebase CLI sukses.
+
+
+### 13. Perbaikan Upload Foto Spark Plan (Kompresi & Base64 Data URI RTDB) (10 Des 2026)
+Task: Mengatasi error `[firebase_storage/unknown]` (bucket Firebase Storage belum diaktifkan di Spark Plan) dengan mengubah `ImageUploadService` untuk mengompresi/downscale foto secara otomatis (via `dart:ui` codec) menjadi `data:image/...;base64,...` langsung ke RTDB tanpa memerlukan Firebase Storage/Blaze plan.
+Verifikasi: `flutter analyze` bersih (0 issues), `flutter test` lulus (77 tests passed termasuk `test/smart_image_test.dart`).

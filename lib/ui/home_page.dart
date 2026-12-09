@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
+import '../widgets/smart_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -483,13 +483,13 @@ class _DesktopMenuTile extends StatelessWidget {
                     width: double.infinity,
                     height: imageHeight,
                     child: hasImage
-                        ? CachedNetworkImage(
+                        ? SmartImage(
                             imageUrl: item.image!,
                             fit: BoxFit.cover,
-                            placeholder: (_, __) => Container(
+                            placeholderBuilder: (_) => Container(
                               color: AppColors.peach,
                             ),
-                            errorWidget: (_, __, ___) => Container(
+                            errorBuilder: (_) => Container(
                               color: AppColors.peach,
                               alignment: Alignment.center,
                               child: const Icon(
@@ -963,11 +963,9 @@ class _MenuCard extends StatelessWidget {
                     ),
                   ),
                   if (item.image != null && item.image!.trim().isNotEmpty) ...[
-                    CachedNetworkImage(
+                    SmartImage(
                       imageUrl: item.image!.trim(),
                       fit: BoxFit.cover,
-                      placeholder: (context, _) => const SizedBox.shrink(),
-                      errorWidget: (context, _, __) => const SizedBox.shrink(),
                     ),
                     // Fade halus ke putih di tepi bawah agar menyatu dengan area teks
                     const DecoratedBox(

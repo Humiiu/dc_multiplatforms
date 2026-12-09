@@ -744,3 +744,18 @@ Verifikasi:
 - `flutter analyze` — 0 issues.
 - `flutter test` — 74 test lulus.
 - `flutter build web` — sukses.
+
+
+## 38. Perbaikan Upload Foto Menu & Profil Tanpa Firebase Storage (SmartImage + Base64) (10 Des 2026)
+
+Task: Memperbaiki kegagalan upload foto menu & profil di Web/Mobile (Spark Plan tanpa Firebase Storage) dengan widget `SmartImage` yang mendukung baik URL `https://...` maupun Base64 Data URI (`data:image/...`) secara mulus.
+
+Perubahan:
+- `lib/widgets/smart_image.dart`: Widget `SmartImage` dengan cache decoding Base64 in-memory (`decodeDataUriImage`) dan fallback `CachedNetworkImage` untuk URL eksternal.
+- `lib/services/image_upload_service.dart`: Mengubah `pickAndUpload()` & `pickAndUploadMenuPhoto()` agar mengompresi/mengecilkan dimensi gambar dan mengembalikan Data URI Base64 yang ringan di RTDB (0 masalah CORS, 0 biaya Blaze).
+- `lib/ui/admin/admin_menu_page.dart`, `lib/ui/home_page.dart`, `lib/ui/order_page.dart`, `lib/ui/profile_page.dart`, `lib/ui/edit_profile_page.dart`: Memasang `SmartImage` dan memisahkan state `_uploadedDataUri` dari kotak `URL foto` di dialog admin agar input tetap responsif.
+- `test/smart_image_test.dart`: Menambahkan 3 unit test untuk deteksi MIME, encode Data URI, dan decode Base64.
+
+Verifikasi:
+- `flutter analyze` — 0 issues.
+- `flutter test` — 77 test lulus.
