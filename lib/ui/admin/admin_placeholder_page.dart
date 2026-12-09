@@ -57,8 +57,8 @@ class AdminPlaceholderPage extends StatelessWidget {
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFEBD2B4)),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: AppShadows.cardShadow,
                 ),
                 child: Text(
                   'Fondasi routing dan proteksi role admin sudah aktif. Modul ini siap diisi pada tahap berikutnya.',

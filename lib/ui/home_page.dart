@@ -302,11 +302,9 @@ class _HomeDesktopLayout extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(18),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceVariant,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: const Color(0xFFF0D8BE),
-                              ),
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: AppShadows.cardShadow,
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,14 +334,14 @@ class _HomeDesktopLayout extends StatelessWidget {
                     ),
                     const SizedBox(width: 24),
 
-                    // Right: Weekly Menu Gallery Card
+                    // Right: Weekly Menu Gallery Card — borderless white + AppShadows.cardShadow
                     Expanded(
                       child: Container(
                         padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: const Color(0xFFEBD2B4)),
+                          borderRadius: BorderRadius.circular(24),
+                          boxShadow: AppShadows.cardShadow,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

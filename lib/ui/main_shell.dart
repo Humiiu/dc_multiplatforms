@@ -9,6 +9,7 @@ import '../core/motion.dart';
 import '../core/theme.dart';
 import '../providers/admin_provider.dart';
 import '../providers/user_provider.dart';
+import '../widgets/logo_widget.dart';
 
 /// Breakpoint responsif untuk berpindah dari bottom nav mobile ke top nav desktop.
 const double kMemberDesktopBreakpoint = 900;
@@ -169,24 +170,31 @@ class _DesktopTopNav extends StatelessWidget {
       ),
       alignment: Alignment.center,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1200),
+        constraints: const BoxConstraints(maxWidth: 1184),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32),
           child: Row(
             children: [
-              // Brand wordmark
+              // Brand logo + wordmark
               InkWell(
                 onTap: () => onSelect(0),
                 borderRadius: BorderRadius.circular(8),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                  child: Text(
-                    'Dian Catering',
-                    style: GoogleFonts.playfairDisplay(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const AppLogo(size: 30, shadows: AppShadows.subtle),
+                      const SizedBox(width: 10),
+                      Text(
+                        'Dian Catering',
+                        style: GoogleFonts.playfairDisplay(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -197,7 +205,7 @@ class _DesktopTopNav extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   for (var i = 0; i < items.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 8),
+                    if (i > 0) const SizedBox(width: 6),
                     AppPressScale(
                       pressedScale: 0.96,
                       child: Material(
@@ -296,7 +304,7 @@ class _DesktopTopNav extends StatelessWidget {
                               initials,
                               style: GoogleFonts.playfairDisplay(
                                 fontSize: 13,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
                                 color: AppColors.primaryDark,
                               ),
                             ),

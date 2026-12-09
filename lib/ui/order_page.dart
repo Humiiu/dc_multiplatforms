@@ -1172,110 +1172,84 @@ class _DesktopOrderSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFEBD2B4)),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: AppShadows.cardShadow,
       ),
-      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-            decoration: const BoxDecoration(
-              color: AppColors.surfaceVariant,
-              border: Border(
-                bottom: BorderSide(color: Color(0xFFF0D8BE)),
-              ),
-            ),
-            child: Text(
-              'Ringkasan pesanan',
-              style: GoogleFonts.playfairDisplay(
-                fontSize: 22,
-                fontWeight: FontWeight.w600,
-                color: AppColors.ink,
-              ),
+          Text(
+            'Ringkasan pesanan',
+            style: GoogleFonts.playfairDisplay(
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+              color: AppColors.ink,
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _DesktopSummaryRow(
-                  label: 'Hari dipilih ($selectedCount)',
-                  value: selectedDaysSummary,
+          const SizedBox(height: 20),
+          _DesktopSummaryRow(
+            label: 'Hari dipilih ($selectedCount)',
+            value: selectedDaysSummary,
+          ),
+          const SizedBox(height: 10),
+          const _DesktopSummaryRow(
+            label: 'Harga per box',
+            value: 'Rp 20.000',
+          ),
+          const SizedBox(height: 10),
+          _DesktopSummaryRow(
+            label: 'Metode bayar',
+            value: paymentLabel,
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Divider(color: _kHairline, height: 1),
+          ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                'Total',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.inkVariant,
                 ),
-                const SizedBox(height: 10),
-                const _DesktopSummaryRow(
-                  label: 'Harga per box',
-                  value: 'Rp 20.000',
-                ),
-                const SizedBox(height: 10),
-                _DesktopSummaryRow(
-                  label: 'Metode bayar',
-                  value: paymentLabel,
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Divider(color: Color(0xFFF0D8BE), height: 1),
-                ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      'Total',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.inkVariant,
-                      ),
-                    ),
-                    const Spacer(),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 160),
-                      switchInCurve: _kEaseOut,
-                      switchOutCurve: _kEaseOut,
-                      child: Text(
-                        demoRupiah(total),
-                        key: ValueKey(total),
-                        style: GoogleFonts.playfairDisplay(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.primary,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                _OrderConfirmButton(
-                  label: 'Confirm Order',
-                  onPressed: onConfirm,
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.chipBackground,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    'Cut-off 21:30 WIB untuk pesanan hari berikutnya.',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
-                      color: AppColors.inkVariant,
-                    ),
+              ),
+              const Spacer(),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 160),
+                switchInCurve: _kEaseOut,
+                switchOutCurve: _kEaseOut,
+                child: Text(
+                  demoRupiah(total),
+                  key: ValueKey(total),
+                  style: GoogleFonts.playfairDisplay(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
-              ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          _OrderConfirmButton(
+            label: 'Confirm Order',
+            onPressed: onConfirm,
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Cut-off 21:30 WIB untuk pesanan hari berikutnya.',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 12,
+              color: _kMutedText,
             ),
           ),
         ],

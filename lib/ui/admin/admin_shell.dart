@@ -7,13 +7,14 @@ import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../providers/user_provider.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/logo_widget.dart';
 
 /// Breakpoint responsif untuk menampilkan sidebar permanen vs drawer.
 const double kAdminDesktopBreakpoint = 900;
 
 /// Shell utama Web Admin Dashboard Dian Catering.
-/// Sidebar hanya menampilkan 4 modul operasional agar data finansial tetap
-/// tersembunyi dari karyawan (Owner mengakses lewat ketuk logo 5x).
+/// Sidebar mendukung mode expand (240px) & minimize (76px, logo + ikon saja),
+/// serta menyembunyikan menu finansial dari karyawan (Owner ketuk logo 5x).
 class AdminShell extends ConsumerStatefulWidget {
   final Widget child;
 
@@ -26,6 +27,7 @@ class AdminShell extends ConsumerStatefulWidget {
 class _AdminShellState extends ConsumerState<AdminShell> {
   int _logoTapCount = 0;
   DateTime? _lastLogoTap;
+  bool _collapsed = false;
 
   void _handleLogoTap() {
     final now = DateTime.now();
@@ -52,37 +54,58 @@ class _AdminShellState extends ConsumerState<AdminShell> {
     final isDesktop = width >= kAdminDesktopBreakpoint;
     final location = _currentLocation(context);
     final profile = ref.watch(currentUserProfileProvider).asData?.value;
+    final userName =
+        profile?.name.isNotEmpty == true ? profile!.name : 'Tim Dapur';
 
-    final sidebar = _AdminSidebar(
-      currentLocation: location,
-      userName: profile?.name.isNotEmpty == true ? profile!.name : 'Tim Dapur',
-      onLogoTap: _handleLogoTap,
-      onNavigate: (path) {
-        if (!isDesktop && Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
-        }
-        context.go(path);
-      },
-      onSwitchToMember: () {
-        if (!isDesktop && Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
-        }
-        context.go('/home');
-      },
-      onLogout: () async {
-        await ref.read(authServiceProvider).signOut();
-        if (context.mounted) {
-          context.go('/auth');
-        }
-      },
-    );
+    void navigate(String path) {
+      if (!isDesktop && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+      context.go(path);
+    }
+
+    void switchToMember() {
+      if (!isDesktop && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+      context.go('/home');
+    }
+
+    Future<void> logout() async {
+      await ref.read(authServiceProvider).signOut();
+      if (context.mounted) {
+        context.go('/auth');
+      }
+    }
 
     if (isDesktop) {
       return Scaffold(
         backgroundColor: AppColors.background,
         body: Row(
           children: [
-            SizedBox(width: 240, child: sidebar),
+            AnimatedContainer(
+              duration: AppMotion.page,
+              curve: AppMotion.easeOut,
+              width: _collapsed ? 76 : 248,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // Gunakan width aktual saat animasi agar tidak pernah overflow
+                  final isCompact = constraints.maxWidth < 170;
+                  return _AdminSidebar(
+                    collapsed: isCompact,
+                    showCollapseToggle: true,
+                    currentLocation: location,
+                    userName: userName,
+                    onToggleCollapse: () =>
+                        setState(() => _collapsed = !_collapsed),
+                    onLogoTap: _handleLogoTap,
+                    onNavigate: navigate,
+                    onSwitchToMember: switchToMember,
+                    onLogout: logout,
+                  );
+                },
+              ),
+            ),
             Expanded(child: widget.child),
           ],
         ),
@@ -97,20 +120,39 @@ class _AdminShellState extends ConsumerState<AdminShell> {
         centerTitle: false,
         title: GestureDetector(
           onTap: _handleLogoTap,
-          child: Text(
-            'Dian Catering',
-            style: GoogleFonts.playfairDisplay(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: AppColors.primary,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const AppLogo(size: 28, shadows: AppShadows.subtle),
+              const SizedBox(width: 10),
+              Text(
+                'Dian Catering',
+                style: GoogleFonts.playfairDisplay(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
           ),
         ),
       ),
       drawer: Drawer(
         width: 260,
         backgroundColor: AppColors.surfaceVariant,
-        child: SafeArea(child: sidebar),
+        child: SafeArea(
+          child: _AdminSidebar(
+            collapsed: false,
+            showCollapseToggle: false,
+            currentLocation: location,
+            userName: userName,
+            onToggleCollapse: () {},
+            onLogoTap: _handleLogoTap,
+            onNavigate: navigate,
+            onSwitchToMember: switchToMember,
+            onLogout: logout,
+          ),
+        ),
       ),
       body: widget.child,
     );
@@ -118,16 +160,22 @@ class _AdminShellState extends ConsumerState<AdminShell> {
 }
 
 class _AdminSidebar extends StatelessWidget {
+  final bool collapsed;
+  final bool showCollapseToggle;
   final String currentLocation;
   final String userName;
+  final VoidCallback onToggleCollapse;
   final VoidCallback onLogoTap;
   final ValueChanged<String> onNavigate;
   final VoidCallback onSwitchToMember;
   final VoidCallback onLogout;
 
   const _AdminSidebar({
+    required this.collapsed,
+    required this.showCollapseToggle,
     required this.currentLocation,
     required this.userName,
+    required this.onToggleCollapse,
     required this.onLogoTap,
     required this.onNavigate,
     required this.onSwitchToMember,
@@ -150,46 +198,92 @@ class _AdminSidebar extends StatelessWidget {
           right: BorderSide(color: Color(0xFFF0D8BE), width: 1),
         ),
       ),
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.symmetric(
+        horizontal: collapsed ? 14 : 18,
+        vertical: 20,
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment:
+            collapsed ? CrossAxisAlignment.center : CrossAxisAlignment.stretch,
         children: [
-          // Brand Wordmark (ketuk 5x untuk akses Owner Finansial)
-          GestureDetector(
-            onTap: onLogoTap,
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Dian Catering',
-                    style: GoogleFonts.playfairDisplay(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Operasional Dapur',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400,
-                      color: AppColors.inkVariant,
-                    ),
-                  ),
-                ],
+          // ==================== BRAND HEADER + MINIMIZE TOGGLE ====================
+          if (collapsed) ...[
+            GestureDetector(
+              onTap: onLogoTap,
+              behavior: HitTestBehavior.opaque,
+              child: const Tooltip(
+                message: 'Dian Catering',
+                child: AppLogo(size: 38, shadows: AppShadows.subtle),
               ),
             ),
-          ),
-          const SizedBox(height: 28),
+            if (showCollapseToggle) ...[
+              const SizedBox(height: 10),
+              _CollapseButton(
+                collapsed: true,
+                onTap: onToggleCollapse,
+              ),
+            ],
+          ] else ...[
+            Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: onLogoTap,
+                    behavior: HitTestBehavior.opaque,
+                    child: Row(
+                      children: [
+                        const AppLogo(size: 34, shadows: AppShadows.subtle),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Dian Catering',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.playfairDisplay(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary,
+                                  height: 1.15,
+                                ),
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                'Operasional Dapur',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w400,
+                                  color: AppColors.inkVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (showCollapseToggle) ...[
+                  const SizedBox(width: 6),
+                  _CollapseButton(
+                    collapsed: false,
+                    onTap: onToggleCollapse,
+                  ),
+                ],
+              ],
+            ),
+          ],
+          const SizedBox(height: 24),
 
-          // 4 Menu Operasional (Finansial disembunyikan dari sidebar)
+          // ==================== 4 MENU OPERASIONAL ====================
           _SidebarNavItem(
             label: 'Overview',
             icon: Icons.home_outlined,
+            collapsed: collapsed,
             selected: currentLocation.startsWith('/admin/overview') ||
                 currentLocation == '/admin',
             onTap: () => onNavigate('/admin/overview'),
@@ -198,6 +292,7 @@ class _AdminSidebar extends StatelessWidget {
           _SidebarNavItem(
             label: 'Pesanan',
             icon: Icons.receipt_long_outlined,
+            collapsed: collapsed,
             selected: currentLocation.startsWith('/admin/orders'),
             onTap: () => onNavigate('/admin/orders'),
           ),
@@ -205,6 +300,7 @@ class _AdminSidebar extends StatelessWidget {
           _SidebarNavItem(
             label: 'Absensi ambil',
             icon: Icons.fact_check_outlined,
+            collapsed: collapsed,
             selected: currentLocation.startsWith('/admin/attendance'),
             onTap: () => onNavigate('/admin/attendance'),
           ),
@@ -212,6 +308,7 @@ class _AdminSidebar extends StatelessWidget {
           _SidebarNavItem(
             label: 'Menu mingguan',
             icon: Icons.restaurant_menu_outlined,
+            collapsed: collapsed,
             selected: currentLocation.startsWith('/admin/menu'),
             onTap: () => onNavigate('/admin/menu'),
           ),
@@ -219,104 +316,184 @@ class _AdminSidebar extends StatelessWidget {
           const Spacer(),
           const Divider(color: Color(0xFFEBD2B4), height: 24),
 
-          // Switch ke Tampilan Member
-          AppPressScale(
-            pressedScale: 0.98,
-            child: Material(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(8),
-              child: InkWell(
-                onTap: onSwitchToMember,
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  height: 36,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.border, width: 1),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Tampilan member',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.primaryDark,
-                        ),
+          // ==================== FOOTER ACTIONS ====================
+          if (collapsed) ...[
+            Tooltip(
+              message: 'Tampilan member',
+              child: AppPressScale(
+                pressedScale: 0.94,
+                child: Material(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(10),
+                  child: InkWell(
+                    onTap: onSwitchToMember,
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      width: 42,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.border, width: 1),
                       ),
-                      const Icon(
-                        Icons.north_east_rounded,
-                        size: 14,
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.storefront_outlined,
+                        size: 18,
                         color: AppColors.primaryDark,
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-
-          // Profile + Logout
-          Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: AppColors.peach,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  _initials(userName),
-                  style: GoogleFonts.playfairDisplay(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primaryDark,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      userName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                    Text(
-                      'Admin Dapur',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w400,
-                        color: AppColors.inkVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: 'Keluar',
+            const SizedBox(height: 10),
+            Tooltip(
+              message: 'Keluar ($userName)',
+              child: IconButton(
                 onPressed: onLogout,
                 icon: const Icon(
                   Icons.logout_rounded,
-                  size: 18,
+                  size: 19,
                   color: AppColors.inkVariant,
                 ),
               ),
-            ],
-          ),
+            ),
+          ] else ...[
+            AppPressScale(
+              pressedScale: 0.98,
+              child: Material(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(8),
+                child: InkWell(
+                  onTap: onSwitchToMember,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    height: 36,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppColors.border, width: 1),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Tampilan member',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.primaryDark,
+                          ),
+                        ),
+                        const Icon(
+                          Icons.north_east_rounded,
+                          size: 14,
+                          color: AppColors.primaryDark,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: AppColors.peach,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    _initials(userName),
+                    style: GoogleFonts.playfairDisplay(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primaryDark,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        userName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      Text(
+                        'Admin Dapur',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w400,
+                          color: AppColors.inkVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Keluar',
+                  onPressed: onLogout,
+                  icon: const Icon(
+                    Icons.logout_rounded,
+                    size: 18,
+                    color: AppColors.inkVariant,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+class _CollapseButton extends StatelessWidget {
+  final bool collapsed;
+  final VoidCallback onTap;
+
+  const _CollapseButton({
+    required this.collapsed,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: collapsed ? 'Perbesar navigasi' : 'Perkecil navigasi',
+      child: AppPressScale(
+        pressedScale: 0.92,
+        child: Material(
+          color: AppColors.chipBackground,
+          borderRadius: BorderRadius.circular(8),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+              width: 30,
+              height: 30,
+              child: Icon(
+                collapsed
+                    ? Icons.keyboard_double_arrow_right_rounded
+                    : Icons.keyboard_double_arrow_left_rounded,
+                size: 18,
+                color: AppColors.primaryDark,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -325,57 +502,76 @@ class _AdminSidebar extends StatelessWidget {
 class _SidebarNavItem extends StatelessWidget {
   final String label;
   final IconData icon;
+  final bool collapsed;
   final bool selected;
   final VoidCallback onTap;
 
   const _SidebarNavItem({
     required this.label,
     required this.icon,
+    required this.collapsed,
     required this.selected,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return AppPressScale(
-      pressedScale: 0.985,
+    final content = AppPressScale(
+      pressedScale: 0.97,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           child: AnimatedContainer(
             duration: AppMotion.fast,
             curve: AppMotion.easeOut,
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            height: 40,
+            width: collapsed ? 44 : double.infinity,
+            padding: EdgeInsets.symmetric(horizontal: collapsed ? 0 : 12),
             decoration: BoxDecoration(
               color: selected ? AppColors.primary : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  size: 18,
-                  color: selected ? Colors.white : AppColors.inkVariant,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 14,
-                      fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
-                      color: selected ? Colors.white : AppColors.ink,
+            child: collapsed
+                ? Center(
+                    child: Icon(
+                      icon,
+                      size: 19,
+                      color: selected ? Colors.white : AppColors.inkVariant,
                     ),
+                  )
+                : Row(
+                    children: [
+                      Icon(
+                        icon,
+                        size: 18,
+                        color: selected ? Colors.white : AppColors.inkVariant,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 14,
+                            fontWeight:
+                                selected ? FontWeight.w500 : FontWeight.w400,
+                            color: selected ? Colors.white : AppColors.ink,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
     );
+
+    if (collapsed) {
+      return Tooltip(message: label, child: content);
+    }
+    return content;
   }
 }
