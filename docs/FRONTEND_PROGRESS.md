@@ -1,5 +1,7 @@
 # Frontend Progress Log
 
+> **Ringkasan status terbaru, sisa pekerjaan, dan panduan handoff antar perangkat / AI**: lihat [`docs/HANDOFF_PROGRESS.md`](HANDOFF_PROGRESS.md).
+
 ## 1. Status per halaman
 
 - Login: Selesai untuk mock UI. Masih perlu backend auth real dan validasi form yang sebenarnya.

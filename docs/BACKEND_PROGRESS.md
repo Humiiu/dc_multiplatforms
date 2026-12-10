@@ -2,6 +2,8 @@
 
 Dokumen ini mencatat seluruh perkembangan implementasi backend aplikasi Dian Catering.
 
+> **Ringkasan status terbaru, sisa pekerjaan, dan panduan handoff antar perangkat / AI**: lihat [`docs/HANDOFF_PROGRESS.md`](HANDOFF_PROGRESS.md).
+
 ---
 
 ## 1. Status per Fitur
